@@ -1,0 +1,22 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+dist/
+build/
+*.egg-info/
+
+# secrets / local config
+.env
+.env.*
+!.env.example
+
+# scan scratch space and run state
+.proofguard/
+*.sqlite
+*.sqlite3
+
+# local reference material (not part of the code repo)
+*.pdf

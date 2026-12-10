@@ -1,0 +1,111 @@
+# Proofguard check registry: the closed vocabulary of things worth finding.
+# Detectors and the LLM may only name IDs that exist here. Explanation and fix
+# text live here (not in model output) so they are auditable and safe to render.
+#
+# milestone: v1 = deterministic slice, v1.1 = LLM authorization detector.
+
+- id: ENV-001
+  title: Privileged key exposed to the browser
+  severity: critical
+  detector: deterministic
+  milestone: v1
+  owasp: ["A02:2021", "API8:2023"]
+  evidence: >
+    A Supabase service-role / secret key (decoded JWT role "service_role", or an
+    sb_secret_ key) is bound to a public env prefix or sits in client-reachable code.
+  explanation: >
+    A privileged key that reaches the browser bundle gives every visitor full
+    database access, bypassing row-level security.
+  fix: >
+    Remove the public prefix, read the key only in server-only code, and rotate
+    the key: it must be treated as compromised.
+
+- id: ENV-002
+  title: Secret-shaped value committed in source
+  severity: high
+  detector: deterministic
+  milestone: v1
+  owasp: ["A02:2021"]
+  evidence: A value matches a known secret shape (AWS, Stripe live, GitHub, OpenAI) outside placeholders and example files.
+  explanation: Credentials in source are copied with the repository and scraped by bots within minutes.
+  fix: Move the value to an environment variable, rotate it, and add the file to .gitignore.
+
+- id: GIT-001
+  title: Environment file tracked by git
+  severity: critical
+  detector: deterministic
+  milestone: v1
+  owasp: ["A05:2021"]
+  evidence: A .env* file (other than .env.example) appears in `git ls-files`.
+  explanation: Tracked env files expose every secret they contain to anyone who can read the repository.
+  fix: Run `git rm --cached` on the file, add it to .gitignore, and rotate every secret it held.
+
+- id: GIT-002
+  title: Secret present in git history
+  severity: high
+  detector: deterministic
+  milestone: v1
+  owasp: ["A05:2021"]
+  evidence: Deep mode only. An env or key file was added in some past commit.
+  explanation: Deleting a file does not remove it from history; the secret remains readable.
+  fix: Rotate the secret. Optionally rewrite history, but rotation is the real remedy.
+
+- id: RLS-001
+  title: Table holding user data without row-level security
+  severity: critical
+  detector: deterministic
+  milestone: v1
+  owasp: ["A01:2021", "API1:2023"]
+  evidence: Replayed migrations never enable row level security on the table.
+  explanation: With RLS off, the public anon key can read and write the whole table.
+  fix: "Add `alter table <t> enable row level security;` and an ownership policy."
+
+- id: RLS-002
+  title: Permissive policy (using true) on a non-public table
+  severity: high
+  detector: deterministic
+  milestone: v1
+  owasp: ["A01:2021", "API1:2023"]
+  evidence: A policy uses `using (true)` or `with check (true)` on a table that is not intentionally public.
+  explanation: A policy that matches every row is functionally no security.
+  fix: Restrict the policy to the owner, for example `using (owner_id = auth.uid())`.
+
+- id: RLS-003
+  title: Write policy weaker than read policy
+  severity: high
+  detector: deterministic
+  milestone: v1
+  owasp: ["A01:2021"]
+  evidence: INSERT/UPDATE/DELETE policies are less restrictive than the SELECT policy for the same table.
+  explanation: Users who cannot read other people's rows may still be able to change them.
+  fix: Give write policies the same ownership condition as the read policy.
+
+- id: CLI-001
+  title: Identity or role taken from client input
+  severity: high
+  detector: deterministic
+  milestone: v1
+  owasp: ["A01:2021", "API5:2023"]
+  evidence: A user id, role or admin flag read from the request body or query decides an authorization outcome.
+  explanation: The client controls the request body, so the attacker simply writes the role they want.
+  fix: Derive identity and role from the verified session token on the server.
+
+- id: AUTHZ-001
+  title: Record returned without an ownership check (IDOR / BOLA)
+  severity: high
+  detector: llm
+  milestone: v1.1
+  owasp: ["A01:2021", "API1:2023"]
+  evidence: A handler fetches a record by a request-supplied id and returns it without comparing its owner to the caller, and no RLS policy covers the access.
+  explanation: Any logged-in user can read or change other users' records by changing the id.
+  fix: Compare the record's owner to the authenticated user before responding, or filter the query by the user id.
+
+- id: PROMPT-001
+  title: Untrusted input concatenated into a privileged prompt
+  severity: medium
+  detector: llm
+  milestone: v1.1
+  owasp: ["LLM01:2025"]
+  evidence: User-controlled text is placed in the system or instruction part of a model prompt, or the model is given dangerous tools.
+  explanation: A model cannot reliably tell instructions from data, so user text can override the intended behaviour.
+  fix: Keep instructions and user data in separate roles, validate model output, and limit the tools the model may call.
