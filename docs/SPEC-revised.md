@@ -31,6 +31,7 @@ A static, non-executing scanner for AI-generated Next.js + Supabase apps. It nev
 - The repo is cloned and read only inside the untrusted zone.
 - Only the orchestrator holds model API keys and network access. It receives redacted slices over a narrow channel.
 - Clone: allowlist `https://github.com/<owner>/<repo>` only. Set `protocol.allow=never` except `https`. Reject `file://`, `ext::`, `git://`, ssh, and any non-GitHub host. Disable submodules, LFS filters and hooks.
+- The clone is bare: git never checks files out. Vetted text blobs are copied out of the object database, so repository content cannot create symlinks or trigger filters. The list of tracked paths comes from the commit tree (equivalent to `git ls-files`).
 - Caps: clone timeout, total bytes, file count, per-file size, max tool calls per case, max tokens per scan.
 - Symlinks, junctions and paths that resolve (`realpath`) outside the clone root are skipped at ingest and refused by tools. Windows 8.3 names and alternate data streams are rejected.
 

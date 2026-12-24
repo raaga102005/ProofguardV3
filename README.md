@@ -11,8 +11,8 @@ Design: [docs/SPEC-revised.md](docs/SPEC-revised.md)
 
 ## Status
 
-Build step 1 of 9: scaffold, stage contracts (Pydantic), check registry, redaction helpers, CI.
-No scanning yet.
+Build steps 1-2 of 9: scaffold, stage contracts, check registry, redaction, CI, and hardened
+ingest (public GitHub repos only). No vulnerability detection yet.
 
 ## Develop
 
@@ -22,12 +22,14 @@ py -m venv .venv
 pip install -e ".[dev]"
 ruff check . ; ruff format --check . ; mypy ; pytest
 proofguard checks
+proofguard ingest https://github.com/<owner>/<repo>
 ```
 
 ## Layout
 
 ```
 src/proofguard/
+  ingest/      stage 1: hardened bare clone, vetted text files only, caps, skip log
   models/      typed hand-offs between stages (snapshot, inventory, findings, report)
   registry/    checks.yaml: the closed vocabulary of checks, with fix text
   redact.py    secret redaction (raw secrets never reach reports, logs or prompts)

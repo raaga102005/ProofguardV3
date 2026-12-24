@@ -17,6 +17,8 @@ SkipReason = Literal[
     "outside_root",
     "file_cap",
     "unsafe_name",
+    "submodule",
+    "total_cap",
 ]
 
 
@@ -38,4 +40,6 @@ class RepoSnapshot(StrictModel):
     commit: str | None = None
     deep_history: bool = False
     files: tuple[SourceFile, ...] = ()
+    # Every path in the commit, including skipped ones (the equivalent of `git ls-files`).
+    tracked_paths: tuple[str, ...] = ()
     skipped: tuple[SkippedFile, ...] = ()
