@@ -85,14 +85,17 @@ python -m proofguard.bench.run --model --yes   # all conditions with Claude, cos
 
 | Condition | Recall (95%) | False alarms (95%) |
 |---|---|---|
-| Fact gate alone, no model | 93% (80-100%) | 7% (0-20%) |
+| Fact gate alone, no model | 100% | 7% (0-20%) |
 | Model conditions | not run yet | not run yet |
 
 Intervals are bootstrapped over patterns. **Read this with care:** the cases and the detector
 have the same author (an AI model), so they share blind spots, and this is not evidence of
 accuracy on real applications. Because the gate already filters most safe cases, the pairs
-also say little about the model's own false alarms. Known miss: an ownership comparison that
-runs after the record was already changed makes the gate skip the route. Not included: third
+also say little about the model's own false alarms.
+The first run scored 93% recall: an ownership check running after a write made the gate skip
+the route. That was fixed using this benchmark, so the 100% is a regression check, not a
+measurement. Ownership checks done inside a helper before a write are not credited, which
+sends some safe routes to the model. Not included: third
 party baselines (Gitleaks, Semgrep), significance tests, cases from other generators.
 
 ## Inventory limits

@@ -5,6 +5,8 @@ from __future__ import annotations
 import hashlib
 from pathlib import Path
 
+import pytest
+
 from proofguard.ingest import IngestResult
 from proofguard.inventory import build_inventory
 from proofguard.models import Inventory, RepoSnapshot, RouteFact, SkippedFile, SourceFile
@@ -312,3 +314,42 @@ def test_hostile_input_does_not_crash(tmp_path: Path) -> None:
     )
     assert "broken.tsx" in inventory.parse_incomplete
     assert inventory.sql.parse_errors
+
+
+UNSCOPED_UPDATE = (
+    'const { data } = await supabase.from("todos").update({ done: true })'
+    '.eq("id", params.id).select().single()\n'
+)
+
+
+@pytest.mark.parametrize(
+    ("statements", "expected"),
+    [
+        # the check comes after the change
+        (UNSCOPED_UPDATE + '  if (data.user_id !== user.id) return new Response("x")', "no"),
+        # an owner value in the payload takes the record over; it does not guard it
+        ('await supabase.from("todos").update({ user_id: user.id }).eq("id", params.id)', "no"),
+        # a later, scoped read does not undo an unscoped delete
+        (
+            'await supabase.from("todos").delete().eq("id", params.id)\n'
+            '  await supabase.from("todos").select("*").eq("user_id", user.id)',
+            "no",
+        ),
+        ('await supabase.from("todos").delete().eq("id", params.id).eq("user_id", user.id)', "yes"),
+        ('await supabase.from("todos").delete().match({ id: params.id, user_id: user.id })', "yes"),
+        (
+            'const { data: row } = await supabase.from("todos").select("*")'
+            '.eq("id", params.id).single()\n'
+            '  if (row.user_id !== user.id) return new Response("x")\n'
+            '  await supabase.from("todos").delete().eq("id", params.id)',
+            "yes",
+        ),
+    ],
+    ids=["check-after", "payload-owner", "later-read", "scoped", "match", "check-before"],
+)
+def test_ownership_must_guard_the_write(tmp_path: Path, statements: str, expected: str) -> None:
+    body = VULNERABLE.replace(
+        'const { data } = await supabase.from("todos").select("*").eq("id", params.id).single()',
+        statements,
+    )
+    assert route(tmp_path, body).compares_owner == expected

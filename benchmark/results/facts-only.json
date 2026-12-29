@@ -2,7 +2,7 @@
   "date": "2026-12-29",
   "model": null,
   "effort": "high",
-  "prompts_sha256": "84e0e4d8460427bd48191b42929a44f97491786b7717d28c7908179ff0c7b375",
+  "prompts_sha256": "ecd6511388a0e32ea7ef5b32660a0c5877cdaa83c32028ffc9f5f643f2754bd6",
   "outcomes": [
     {
       "case": "read-by-id/todos/vulnerable",
@@ -458,7 +458,7 @@
       "vulnerable": true,
       "run": 0,
       "condition": "facts-only",
-      "flagged": false
+      "flagged": true
     },
     {
       "case": "check-after-write/todos/safe",
@@ -474,7 +474,7 @@
       "vulnerable": true,
       "run": 0,
       "condition": "facts-only",
-      "flagged": false
+      "flagged": true
     },
     {
       "case": "check-after-write/invoices/safe",

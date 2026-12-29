@@ -54,6 +54,7 @@ class Facts:
     uses_request_id: bool = False
     touches_db: bool = False
     compares_owner: bool = False
+    unguarded_write: bool = False  # changed a record before any ownership check
     checks_role: bool = False
     uncertain: bool = False  # project code we could not follow
     clients: list[ClientKind] = field(default_factory=list)
@@ -76,6 +77,8 @@ def analyze(symbols: Symbols, module: Module, function: Node, *, server_action: 
         _scan(
             symbols, current, node, set(trusted), depth, facts, queue, server_action and depth == 0
         )
+    if facts.unguarded_write:  # a check that comes too late, or elsewhere, protects nothing
+        facts.compares_owner = False
     return facts
 
 
@@ -157,6 +160,8 @@ def _scan(
             facts.uses_request_id = True
 
     local: dict[str, Node] = {}
+    guards: list[Node] = []  # owner filters and comparisons
+    writes: list[Node] = []  # whole update/delete query chains
     for node in walk(function):
         kind = node.type
         if kind == "variable_declarator":
@@ -183,16 +188,62 @@ def _scan(
             elif root_identifier(node) in {"body", "query"} or text(owner) == "req.query":
                 facts.uses_request_id |= bool(_ID_NAME.search(prop))
         elif kind == "binary_expression":
-            _comparison(node, is_trusted, facts)
+            if _comparison(node, is_trusted, facts):
+                guards.append(node)
         elif kind == "pair":
             key = text(node.child_by_field_name("key")).strip("'\"")
             if _OWNER.match(key) and is_trusted(node.child_by_field_name("value")):
                 facts.compares_owner = True
+                if _in_filter(node):  # an owner value in an update payload guards nothing
+                    guards.append(node)
         elif kind == "shorthand_property_identifier":
             if _OWNER.match(text(node)) and text(node) in trusted and _in_filter(node):
                 facts.compares_owner = True
+                guards.append(node)
         elif kind == "call_expression":
-            _call(symbols, module, node, local, is_trusted, trusted, depth, facts, queue)
+            if _is_write(node):
+                writes.append(_chain(node))
+            if _call(symbols, module, node, local, is_trusted, trusted, depth, facts, queue):
+                guards.append(node)
+
+    for write in writes:
+        if not any(
+            guard.end_byte <= write.start_byte  # checked beforehand
+            or (guard.start_byte >= write.start_byte and guard.end_byte <= write.end_byte)
+            for guard in guards
+        ):
+            facts.unguarded_write = True
+
+
+def _is_write(call: Node) -> bool:
+    """`x.from("t").update(...)` / `.delete()`, or the Prisma equivalents."""
+    callee = call.child_by_field_name("function")
+    if callee is None or callee.type != "member_expression":
+        return False
+    receiver = callee.child_by_field_name("object")
+    name = _callee_name(call)
+    if receiver is None:
+        return False
+    if receiver.type == "call_expression":
+        return name in {"update", "delete"} and _callee_name(receiver) == "from"
+    base = root_identifier(receiver) or ""
+    return "prisma" in base.lower() and name.startswith(("update", "delete", "upsert"))
+
+
+def _chain(call: Node) -> Node:
+    """The outermost call of a fluent chain, so its filters count as part of the write."""
+    current = call
+    while (parent := current.parent) is not None and parent.type in {
+        "member_expression",
+        "call_expression",
+    }:
+        head = parent.child_by_field_name(
+            "object" if parent.type == "member_expression" else "function"
+        )
+        if head is None or head.start_byte != current.start_byte:
+            break
+        current = parent
+    return current
 
 
 def _request_destructure(target: Node, value: Node, facts: Facts) -> None:
@@ -216,11 +267,13 @@ def _in_filter(node: Node) -> bool:
     return False
 
 
-def _comparison(node: Node, is_trusted: object, facts: Facts) -> None:
+def _comparison(node: Node, is_trusted: object, facts: Facts) -> bool:
+    """Record role and owner comparisons. True if this one compares the owner."""
     assert callable(is_trusted)  # noqa: S101
     operator = text(node.child_by_field_name("operator"))
     if operator not in {"==", "===", "!=", "!=="}:
-        return
+        return False
+    compared = False
     sides = (node.child_by_field_name("left"), node.child_by_field_name("right"))
     for side, other in (sides, sides[::-1]):
         if side is None:
@@ -230,7 +283,8 @@ def _comparison(node: Node, is_trusted: object, facts: Facts) -> None:
         if side.type == "member_expression":
             prop = text(side.child_by_field_name("property"))
             if _OWNER.match(prop) and not is_trusted(side) and is_trusted(other):
-                facts.compares_owner = True
+                facts.compares_owner = compared = True
+    return compared
 
 
 def _call(
@@ -243,23 +297,25 @@ def _call(
     depth: int,
     facts: Facts,
     queue: list[tuple[Module, Node, frozenset[str], int]],
-) -> None:
+) -> bool:
+    """Returns True if the call is an owner filter."""
     assert callable(is_trusted)  # noqa: S101
     callee = node.child_by_field_name("function")
     if callee is None:
-        return
+        return False
     name = _callee_name(node)
     args = arguments(node)
     if name in _AUTH_CALLS:
         facts.authenticates = True
-        return
+        return False
     if callee.type == "member_expression":
+        owner_filter = False
         receiver = callee.child_by_field_name("object")
         if name in {"eq", "filter"} and len(args) >= 2:
             column = string_value(args[0]) or ""
             column = column.rsplit(".", 1)[-1]
             if (_OWNER.match(column) or column == "id") and is_trusted(args[-1]):
-                facts.compares_owner = True
+                facts.compares_owner = owner_filter = True
             elif column == "id" or _ID_NAME.search(column):
                 facts.uses_request_id = True
         elif name == "get" and args and "searchParams" in text(receiver):
@@ -268,22 +324,22 @@ def _call(
             facts.checks_role = True
         if receiver is not None:
             _database(symbols, module, name, receiver, args, local, facts)
-        return
+        return owner_filter
     if callee.type != "identifier":
-        return
+        return False
     found = symbols.lookup(module, name)
     if found is None:
         if symbols.is_unresolved_project_import(module, name) or (
             _GUARD_NAME.search(name) and module.imported(name) is not None
         ):
             facts.uncertain = True
-        return
+        return False
     target_module, value = found
     if value.type not in FUNCTION_TYPES:
-        return
+        return False
     if depth >= 2:
         facts.uncertain = True
-        return
+        return False
     parameters = value.child_by_field_name("parameters")
     passed: set[str] = set()
     if parameters is not None:
@@ -293,6 +349,7 @@ def _call(
             elif argument.type == "object":
                 passed.update(_destructured(parameter, argument, trusted))
     queue.append((target_module, value, frozenset(passed), depth + 1))
+    return False
 
 
 def _database(
