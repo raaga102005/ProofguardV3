@@ -72,6 +72,7 @@ class SqlPolicy(StrictModel):
     permissive: bool = True
     roles: tuple[str, ...] = ()
     source_file: str
+    line: int = Field(default=1, ge=1)
 
 
 class SqlTable(StrictModel):
@@ -80,6 +81,7 @@ class SqlTable(StrictModel):
     rls_forced: bool = False
     columns: tuple[str, ...] = ()
     source_file: str
+    line: int = Field(default=1, ge=1)
 
 
 class SqlView(StrictModel):

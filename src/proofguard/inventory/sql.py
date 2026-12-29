@@ -18,6 +18,8 @@ from proofguard.models.inventory import PolicyCommand
 _MIGRATION = re.compile(r"(^|/)supabase/migrations/[^/]+\.sql$", re.IGNORECASE)
 _DYNAMIC = re.compile(r"row\s+level\s+security|\bpolicy\b|\bexecute\b", re.IGNORECASE)
 
+_LEADING = re.compile(rb"(?:\s+|--[^\n]*|/\*(?:[^*]|\*(?!/))*\*/)*")
+
 Node = dict[str, Any]
 
 
@@ -73,6 +75,7 @@ class _Replay:
         self.policies: dict[tuple[str, str], Node] = {}
         self.views: dict[str, Node] = {}
         self.errors: list[str] = []
+        self.line = 1  # of the statement being applied
 
     def table(self, name: str, source: str) -> Node:
         return self.tables.setdefault(
@@ -83,6 +86,7 @@ class _Replay:
                 "rls_enabled": False,
                 "rls_forced": False,
                 "source_file": source,
+                "line": self.line,
             },
         )
 
@@ -136,6 +140,7 @@ class _Replay:
             "using_uses_auth": _uses_auth(qual),
             "check_uses_auth": _uses_auth(check),
             "source_file": source,
+            "line": self.line,
         }
 
     def _alter_policy_stmt(self, body: Node, source: str) -> None:
@@ -209,6 +214,12 @@ def _invoker(options: list[Node]) -> bool:
     return False
 
 
+def _line_at(source: bytes, offset: int) -> int:
+    """Line of the first real token at or after a statement's byte offset."""
+    start = _LEADING.match(source, offset)
+    return source.count(b"\n", 0, start.end() if start else offset) + 1
+
+
 def build_sql_model(texts: dict[str, str], unreadable: list[str]) -> SqlModel:
     """`unreadable` are migration files ingest had to skip."""
     migrations = sorted(
@@ -219,13 +230,19 @@ def build_sql_model(texts: dict[str, str], unreadable: list[str]) -> SqlModel:
     for path in migrations:
         try:
             parsed = postgast.parse(texts[path].removeprefix("\ufeff"))
+            raw = texts[path].removeprefix("\ufeff").encode("utf-8")
             statements = [
-                MessageToDict(s.stmt, preserving_proto_field_name=True) for s in parsed.stmts
+                (
+                    _line_at(raw, s.stmt_location),
+                    MessageToDict(s.stmt, preserving_proto_field_name=True),
+                )
+                for s in parsed.stmts
             ]
         except (postgast.PgQueryError, ValueError, RecursionError) as exc:
             replay.errors.append(f"{path}: {str(exc)[:200]}")
             continue
-        for statement in statements:
+        for line, statement in statements:
+            replay.line = line
             try:
                 replay.apply(statement, path)
             except (KeyError, IndexError, TypeError):

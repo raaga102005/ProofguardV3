@@ -36,7 +36,9 @@
   detector: deterministic
   milestone: v1
   owasp: ["A05:2021"]
-  evidence: A .env* file (other than .env.example) appears in `git ls-files`.
+  evidence: >
+    A tracked .env* file (not an example/template) holds a secret-looking value, or could
+    not be read. Env files with only public or placeholder values are not flagged.
   explanation: Tracked env files expose every secret they contain to anyone who can read the repository.
   fix: Run `git rm --cached` on the file, add it to .gitignore, and rotate every secret it held.
 

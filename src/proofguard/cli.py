@@ -1,4 +1,4 @@
-"""Command-line entry point: registry inspection, ingest and inventory."""
+"""Command-line entry point: registry inspection, ingest, inventory and detection."""
 
 from __future__ import annotations
 
@@ -9,8 +9,9 @@ from collections import Counter
 from pathlib import Path
 
 from proofguard import __version__
+from proofguard.detectors import run_detectors, to_findings
 from proofguard.ingest import IngestError, ingest
-from proofguard.inventory import build_inventory
+from proofguard.inventory import build_inventory, load_texts
 from proofguard.models import Inventory
 from proofguard.registry import RegistryError, load_registry
 
@@ -24,12 +25,18 @@ def main(argv: list[str] | None = None) -> int:
     fetch.add_argument("url", help="https://github.com/<owner>/<repo>")
     facts = sub.add_parser("inventory", help="show the facts extracted from a public GitHub repo")
     facts.add_argument("url", help="https://github.com/<owner>/<repo>")
+    detect = sub.add_parser(
+        "detect", help="run the deterministic detectors on a public GitHub repo"
+    )
+    detect.add_argument("url", help="https://github.com/<owner>/<repo>")
     args = parser.parse_args(argv)
 
     if args.command == "ingest":
         return _ingest(args.url)
     if args.command == "inventory":
         return _inventory(args.url)
+    if args.command == "detect":
+        return _detect(args.url)
 
     if args.command == "checks":
         try:
@@ -93,6 +100,34 @@ def _print_inventory(inventory: Inventory) -> None:
         print(f"  not analysed: {problem}")
     if inventory.parse_incomplete:
         print(f"files with incomplete facts: {len(inventory.parse_incomplete)}")
+
+
+def _detect(url: str) -> int:
+    """Exit code: 0 no findings, 1 findings, 2 the scan could not run."""
+    try:
+        registry = load_registry()
+        with tempfile.TemporaryDirectory(prefix="proofguard-") as tmp:
+            result = ingest(url, Path(tmp))
+            texts = load_texts(result)
+            detection = run_detectors(build_inventory(result, texts), texts, registry)
+    except (IngestError, RegistryError) as exc:
+        print(f"scan error: {exc}", file=sys.stderr)
+        return 2
+    findings = to_findings(detection, registry)
+    print(f"findings: {len(findings)}")
+    for f in findings:
+        check = registry.get(f.check_id)
+        print(f"\n[{f.severity.upper()}] {f.check_id} {check.title} ({f.confidence})")
+        print(f"  {f.file}:{f.line}")
+        print(f"  {f.snippet_redacted}")
+        print(f"  fix: {check.fix.strip()}")
+    print("\npassed:")
+    for p in detection.passed:
+        print(f"  {p.check_id}  {p.detail}")
+    print("not checked:")
+    for n in detection.not_checked:
+        print(f"  {n.check_id}  {n.reason}")
+    return 1 if findings else 0
 
 
 if __name__ == "__main__":

@@ -13,13 +13,17 @@ from proofguard.inventory.ts import CODE_SUFFIXES, parse_module
 from proofguard.models import Inventory
 
 
-def build_inventory(result: IngestResult) -> Inventory:
-    snapshot = result.snapshot
-    # Only files ingest vetted are read; the folder is never re-scanned.
-    texts = {
+def load_texts(result: IngestResult) -> dict[str, str]:
+    """Only files ingest vetted are read; the folder is never re-scanned."""
+    return {
         f.path: result.root.joinpath(*f.path.split("/")).read_text("utf-8-sig", "replace")
-        for f in snapshot.files
+        for f in result.snapshot.files
     }
+
+
+def build_inventory(result: IngestResult, texts: dict[str, str] | None = None) -> Inventory:
+    snapshot = result.snapshot
+    texts = load_texts(result) if texts is None else texts
     modules = {
         path: parse_module(path, source.encode("utf-8"))
         for path, source in texts.items()
@@ -34,6 +38,11 @@ def build_inventory(result: IngestResult) -> Inventory:
         if s.reason != "excluded_dir" and s.path.endswith((*CODE_SUFFIXES, ".sql"))
     ]
     broken = [path for path, module in modules.items() if module.has_error]
+    missed += [
+        s.path
+        for s in snapshot.skipped
+        if s.reason != "excluded_dir" and s.path.rsplit("/", 1)[-1].startswith(".env")
+    ]
 
     return Inventory(
         import_graph=graph,
