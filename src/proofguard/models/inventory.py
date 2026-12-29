@@ -71,6 +71,8 @@ class SqlPolicy(StrictModel):
     check_uses_auth: bool = False
     permissive: bool = True
     roles: tuple[str, ...] = ()
+    using_opaque: bool = False  # calls a function defined in the migrations
+    check_opaque: bool = False
     source_file: str
     line: int = Field(default=1, ge=1)
 
@@ -100,10 +102,20 @@ class SqlModel(StrictModel):
     views: tuple[SqlView, ...] = ()
 
 
+class ClientTrust(StrictModel):
+    """A handler relies on a role or user id that the client sent."""
+
+    file: str
+    line: int = Field(ge=1)
+    name: str
+    db_client: ClientKind = "unknown"
+
+
 class Inventory(StrictModel):
     import_graph: ImportGraph = ImportGraph()
     routes: tuple[RouteFact, ...] = ()
     env_refs: tuple[EnvRef, ...] = ()
+    client_trust: tuple[ClientTrust, ...] = ()
     tracked_files: tuple[str, ...] = ()  # output of `git ls-files`
     sql: SqlModel = SqlModel()
     # Source files that were skipped or had syntax errors: facts may be missing.

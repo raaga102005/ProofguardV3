@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 
 from proofguard.detectors.dotenv import assignments, is_env_file
 from proofguard.detectors.secrets import redact_line
+from proofguard.ingest.history import History
 from proofguard.models import Candidate, Confidence, Inventory, NotChecked, Passed
 from proofguard.redact import sha256_hex
 
@@ -14,6 +15,7 @@ from proofguard.redact import sha256_hex
 class Context:
     inventory: Inventory
     texts: dict[str, str]  # vetted file contents (untrusted)
+    history: History | None = None
 
 
 @dataclass

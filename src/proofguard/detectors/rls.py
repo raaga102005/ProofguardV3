@@ -1,4 +1,4 @@
-"""RLS-001 (row-level security off) and RLS-002 (policy that matches every row)."""
+"""RLS-001 (security off), RLS-002 (open policy) and RLS-003 (writes weaker than reads)."""
 
 from __future__ import annotations
 
@@ -32,6 +32,53 @@ def _is_open(policy: SqlPolicy) -> bool:
     )
 
 
+def _applies(policy: SqlPolicy, table: str) -> bool:
+    return policy.table == table and policy.roles != ("service_role",)
+
+
+def _expressions(policy: SqlPolicy) -> list[tuple[bool, bool, bool]]:
+    """(is literally true, references the caller, is opaque) for each expression it has."""
+    found = []
+    if policy.has_using and policy.command != "insert":
+        found.append((policy.using_true, policy.using_uses_auth, policy.using_opaque))
+    if policy.has_check and policy.command != "select":
+        found.append((policy.check_true, policy.check_uses_auth, policy.check_opaque))
+    return found
+
+
+def _weak_writes(context: Context, detection: Detection, tables: list[SqlTable]) -> str:
+    """Flag writes that ignore the caller on tables whose reads depend on the caller."""
+    unclear: list[str] = []
+    for table in tables:
+        if not table.rls_enabled:
+            continue  # RLS-001 already covers it
+        policies = [p for p in context.inventory.sql.policies if _applies(p, table.name)]
+        reads = [p for p in policies if p.permissive and p.command in {"select", "all"}]
+        if not reads or not all(p.using_uses_auth and not p.using_true for p in reads):
+            continue
+        for policy in policies:
+            if not policy.permissive or policy.command == "select":
+                continue
+            guarded = any(
+                not other.permissive
+                and other.command in {policy.command, "all"}
+                and (other.using_uses_auth or other.check_uses_auth)
+                for other in policies
+            )
+            weak = [e for e in _expressions(policy) if not e[0] and not e[1]]  # true is RLS-002
+            if guarded or not weak:
+                continue
+            if any(opaque for _, _, opaque in weak):
+                unclear.append(policy.name)
+                continue
+            detection.candidates.append(
+                candidate(context, "RLS-003", policy.source_file, policy.line, "high")
+            )
+    if not unclear:
+        return ""
+    return f"policies relying on a database function were not judged: {', '.join(unclear[:5])}"
+
+
 def detect_rls(context: Context) -> Detection:
     detection = Detection()
     sql = context.inventory.sql
@@ -45,7 +92,7 @@ def detect_rls(context: Context) -> Detection:
         reason = "migrations create no tables"
     if reason:
         detection.not_checked += [
-            NotChecked(check_id=c, reason=reason) for c in ("RLS-001", "RLS-002")
+            NotChecked(check_id=c, reason=reason) for c in ("RLS-001", "RLS-002", "RLS-003")
         ]
         return detection
 
@@ -74,6 +121,8 @@ def detect_rls(context: Context) -> Detection:
             )
         )
 
+    gap = _weak_writes(context, detection, public)
+    detection.conclude("RLS-003", "no write policy is weaker than its table's read policy", gap)
     detection.conclude("RLS-001", f"row-level security is on for all {len(public)} tables")
     detail = "no open policy on personal data"
     if public_read:

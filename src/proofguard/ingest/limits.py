@@ -14,3 +14,5 @@ class IngestLimits:
     max_files: int = 5_000
     max_file_bytes: int = 1024 * 1024
     max_total_bytes: int = 50 * 1024 * 1024
+    max_commits: int = 5_000  # history mode
+    max_history_files: int = 300

@@ -13,10 +13,16 @@ Design: [docs/SPEC-revised.md](docs/SPEC-revised.md)
 
 Build steps 1-8 of 9 (the deterministic tool is usable): scaffold, stage contracts, check registry, redaction, CI, hardened
 ingest (public GitHub repos only) and inventory (import graph, route table, env references,
-replayed SQL migrations), and the first deterministic detectors: ENV-001, ENV-002, GIT-001,
-RLS-001 and RLS-002, and a report with a verdict. Other registry checks are reported as
-"not checked". The model-backed ownership check (AUTHZ-001) is optional and not yet measured
-on real code.
+replayed SQL migrations), all eight deterministic checks, and a report with a verdict. The
+model-backed ownership check (AUTHZ-001) is optional and not yet measured on real code.
+PROMPT-001 is listed in the registry but not built.
+
+| Check | What it finds |
+|---|---|
+| ENV-001, ENV-002 | A privileged key that reaches the browser; a secret in source |
+| GIT-001, GIT-002 | An env file with secrets committed; a secret removed but still in history (`--history`) |
+| RLS-001, RLS-002, RLS-003 | Row-level security off; a policy matching every row; writes weaker than reads |
+| CLI-001 | A handler that believes a role or user id sent by the client |
 
 ## Develop
 
@@ -29,6 +35,7 @@ proofguard checks
 proofguard ingest https://github.com/<owner>/<repo>
 proofguard inventory https://github.com/<owner>/<repo>
 proofguard scan https://github.com/<owner>/<repo> --format markdown --output report.md
+proofguard scan https://github.com/<owner>/<repo> --history   # your own or authorised repos
 ```
 
 ## Layout
@@ -127,4 +134,9 @@ invisible, and `DO` blocks that change security settings are reported as not ana
 - A public `select using (true)` policy is assumed intentional unless the table looks personal
   (an owner column such as `user_id`, or a name such as `profiles`).
 - Secrets are recognised by known shapes; a random password hardcoded in source is not.
-- Only the latest commit is scanned, so deleted secrets in git history are not found.
+- Without `--history` only the latest commit is scanned. With it, past versions of env and key
+  files are searched; a secret once pasted into ordinary source and later removed is not found.
+- CLI-001 looks inside one handler only. A call such as `requireAdmin()` or a signature check
+  is taken at its word.
+- RLS-003 does not judge a policy that calls a database function; the check is then reported as
+  not fully run.

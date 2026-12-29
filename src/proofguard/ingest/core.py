@@ -17,6 +17,7 @@ from typing import IO
 
 from proofguard.ingest.errors import IngestError
 from proofguard.ingest.gitio import git_executable, hardened_env, hardened_options, run_bounded
+from proofguard.ingest.history import History, read_blob_bounded, read_history
 from proofguard.ingest.limits import IngestLimits
 from proofguard.ingest.safety import parse_github_url, unsafe_path_reason
 from proofguard.models import RepoSnapshot, SkippedFile, SourceFile
@@ -32,6 +33,7 @@ _SOURCE_SUFFIXES = (".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".toml")
 class IngestResult:
     snapshot: RepoSnapshot
     root: Path  # folder holding the vetted text files
+    history: History | None = None  # only when asked for
 
 
 @dataclass(frozen=True)
@@ -43,8 +45,10 @@ class _Entry:
     path: str
 
 
-def ingest(url: str, workdir: Path, limits: IngestLimits | None = None) -> IngestResult:
-    """Shallow-clone a public GitHub repo into `workdir` and extract its text files.
+def ingest(
+    url: str, workdir: Path, limits: IngestLimits | None = None, *, history: bool = False
+) -> IngestResult:
+    """Clone (shallow unless `history`) a public GitHub repo, extracting text into `workdir`.
 
     `workdir` must be empty or absent. The caller owns it and deletes it.
     """
@@ -64,8 +68,7 @@ def ingest(url: str, workdir: Path, limits: IngestLimits | None = None) -> Inges
             *hardened_options(),
             "clone",
             "--bare",
-            "--depth=1",
-            "--single-branch",
+            *(() if history else ("--depth=1", "--single-branch")),
             "--no-tags",
             "--no-recurse-submodules",
             f"--template={template}",
@@ -79,7 +82,7 @@ def ingest(url: str, workdir: Path, limits: IngestLimits | None = None) -> Inges
         timeout_s=limits.clone_timeout_s,
         log_path=workdir / "clone.log",
     )
-    return snapshot_from_git_dir(git_dir, workdir / "files", canonical, limits)
+    return snapshot_from_git_dir(git_dir, workdir / "files", canonical, limits, history=history)
 
 
 def _git_command(git_dir: Path, *args: str) -> list[str]:
@@ -229,7 +232,12 @@ def _write(root: Path, path: str, data: bytes) -> bool:
 
 
 def snapshot_from_git_dir(
-    git_dir: Path, out_dir: Path, repo_url: str, limits: IngestLimits | None = None
+    git_dir: Path,
+    out_dir: Path,
+    repo_url: str,
+    limits: IngestLimits | None = None,
+    *,
+    history: bool = False,
 ) -> IngestResult:
     """Extract the vetted text files of HEAD from a local bare repository."""
     limits = limits or IngestLimits()
@@ -295,7 +303,17 @@ def snapshot_from_git_dir(
         tracked_paths=tuple(sorted(_printable(e.path) for e in entries)),
         skipped=tuple(sorted(skipped, key=lambda s: s.path)),
     )
-    return IngestResult(snapshot=snapshot, root=root)
+    past = None
+    if history:
+        command = _git_command(git_dir)
+        past = read_history(
+            command,
+            env,
+            limits,
+            lambda oid: read_blob_bounded(command, env, limits, oid),
+            _printable,
+        )
+    return IngestResult(snapshot=snapshot, root=root, history=past)
 
 
 def _printable(path: str) -> str:

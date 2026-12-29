@@ -69,12 +69,23 @@ def _uses_auth(expression: Node | None) -> bool:
     return False
 
 
+def _calls(expression: Node | None) -> set[str]:
+    found: set[str] = set()
+    for node in _walk(expression):
+        call = node.get("func_call")
+        if call:
+            parts = [p.get("string", {}).get("sval", "") for p in call.get("funcname", [])]
+            found.add(parts[-1] if parts else "")
+    return found
+
+
 class _Replay:
     def __init__(self) -> None:
         self.tables: dict[str, Node] = {}
         self.policies: dict[tuple[str, str], Node] = {}
         self.views: dict[str, Node] = {}
         self.errors: list[str] = []
+        self.functions: set[str] = set()
         self.line = 1  # of the statement being applied
 
     def table(self, name: str, source: str) -> Node:
@@ -138,6 +149,8 @@ class _Replay:
             "has_using": qual is not None,
             "has_check": check is not None,
             "using_uses_auth": _uses_auth(qual),
+            "using_calls": _calls(qual),
+            "check_calls": _calls(check),
             "check_uses_auth": _uses_auth(check),
             "source_file": source,
             "line": self.line,
@@ -153,8 +166,14 @@ class _Replay:
                 policy[f"{prefix}_true"] = _always_true(body[key])
                 policy[f"{prefix}_uses_auth"] = _uses_auth(body[key])
                 policy[f"has_{prefix}"] = True
+                policy[f"{prefix}_calls"] = _calls(body[key])
         if "roles" in body:
             policy["roles"] = tuple(r["role_spec"].get("rolename", "public") for r in body["roles"])
+
+    def _create_function_stmt(self, body: Node, source: str) -> None:
+        parts = [p.get("string", {}).get("sval", "") for p in body.get("funcname", [])]
+        if parts:
+            self.functions.add(parts[-1])
 
     def _view_stmt(self, body: Node, source: str) -> None:
         name = _relation(body["view"])
@@ -220,6 +239,13 @@ def _line_at(source: bytes, offset: int) -> int:
     return source.count(b"\n", 0, start.end() if start else offset) + 1
 
 
+def _policy(fields: Node, functions: set[str]) -> SqlPolicy:
+    values = {k: v for k, v in fields.items() if k not in {"using_calls", "check_calls"}}
+    for prefix in ("using", "check"):
+        values[f"{prefix}_opaque"] = bool(fields[f"{prefix}_calls"] & functions)
+    return SqlPolicy(**values)
+
+
 def build_sql_model(texts: dict[str, str], unreadable: list[str]) -> SqlModel:
     """`unreadable` are migration files ingest had to skip."""
     migrations = sorted(
@@ -254,6 +280,6 @@ def build_sql_model(texts: dict[str, str], unreadable: list[str]) -> SqlModel:
             SqlTable(**{**t, "columns": tuple(t["columns"])})
             for _, t in sorted(replay.tables.items())
         ),
-        policies=tuple(SqlPolicy(**p) for _, p in sorted(replay.policies.items())),
+        policies=tuple(_policy(p, replay.functions) for _, p in sorted(replay.policies.items())),
         views=tuple(SqlView(**v) for _, v in sorted(replay.views.items())),
     )

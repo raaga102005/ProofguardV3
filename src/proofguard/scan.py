@@ -19,7 +19,7 @@ from proofguard.report import build_report
 def scan_ingested(result: IngestResult, registry: Registry, judge: Judge | None = None) -> Report:
     texts = load_texts(result)
     inventory = build_inventory(result, texts)
-    detection = run_detectors(inventory, texts, registry)
+    detection = run_detectors(inventory, texts, registry, result.history)
     findings = to_findings(detection, registry)
 
     # The model check replaces the generic "not implemented" entry either way.
@@ -43,6 +43,8 @@ def scan_ingested(result: IngestResult, registry: Registry, judge: Judge | None 
     return report.model_copy(update={"notes": report.notes + notes})
 
 
-def scan(url: str, registry: Registry, judge: Judge | None = None) -> Report:
+def scan(
+    url: str, registry: Registry, judge: Judge | None = None, *, history: bool = False
+) -> Report:
     with tempfile.TemporaryDirectory(prefix="proofguard-") as tmp:
-        return scan_ingested(ingest(url, Path(tmp)), registry, judge)
+        return scan_ingested(ingest(url, Path(tmp), history=history), registry, judge)

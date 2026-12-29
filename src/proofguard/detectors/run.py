@@ -3,19 +3,36 @@
 from __future__ import annotations
 
 from proofguard.detectors.base import Context, Detection
+from proofguard.detectors.client import detect_client
 from proofguard.detectors.env import detect_env
 from proofguard.detectors.git import detect_git
+from proofguard.detectors.history import detect_history
 from proofguard.detectors.rls import detect_rls
+from proofguard.ingest.history import History
 from proofguard.models import SEVERITY_WEIGHT, Finding, Inventory, NotChecked
 from proofguard.registry import Registry
 
-IMPLEMENTED = ("ENV-001", "ENV-002", "GIT-001", "RLS-001", "RLS-002")
+IMPLEMENTED = (
+    "ENV-001",
+    "ENV-002",
+    "GIT-001",
+    "GIT-002",
+    "RLS-001",
+    "RLS-002",
+    "RLS-003",
+    "CLI-001",
+)
 
 
-def run_detectors(inventory: Inventory, texts: dict[str, str], registry: Registry) -> Detection:
-    context = Context(inventory, texts)
+def run_detectors(
+    inventory: Inventory,
+    texts: dict[str, str],
+    registry: Registry,
+    history: History | None = None,
+) -> Detection:
+    context = Context(inventory, texts, history)
     result = Detection()
-    for detector in (detect_env, detect_git, detect_rls):
+    for detector in (detect_env, detect_git, detect_history, detect_rls, detect_client):
         result.merge(detector(context))
     # Checks that exist but are not built yet must never look like a pass.
     result.not_checked += [

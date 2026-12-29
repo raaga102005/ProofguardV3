@@ -11,6 +11,7 @@ from tree_sitter import Node
 from proofguard.inventory.graph import relative_to_root
 from proofguard.inventory.handler import Facts, analyze
 from proofguard.inventory.symbols import Symbols
+from proofguard.inventory.trust import client_trust
 from proofguard.inventory.ts import (
     FUNCTION_TYPES,
     Module,
@@ -22,16 +23,18 @@ from proofguard.inventory.ts import (
     walk,
 )
 from proofguard.models import RouteFact
-from proofguard.models.inventory import HttpMethod, Tri
+from proofguard.models.inventory import ClientTrust, HttpMethod, Tri
 
 _METHODS = ("GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS")
 _WRAPPER_AUTH = re.compile(r"auth|protect|session|require|secure|guard", re.IGNORECASE)
 _AUTH_HINT = re.compile(r"getUser|getSession|getToken|getClaims|\bauth\b|clerkMiddleware|withAuth")
 
+_ADMIN = re.compile(r"admin|role", re.IGNORECASE)
+
 Kind = Literal["api_route", "server_action", "page_api"]
 
 
-def build_routes(symbols: Symbols) -> list[RouteFact]:
+def build_routes(symbols: Symbols, trust: list[ClientTrust] | None = None) -> list[RouteFact]:
     routes: list[RouteFact] = []
     guarded_roots = {
         symbols.resolver.project_root(path)
@@ -54,7 +57,15 @@ def build_routes(symbols: Symbols) -> list[RouteFact]:
             line = line_of(value) if owner.path == module.path else 1
             owner, function, wrapped = _unwrap(symbols, owner, value)
             if function is not None:
-                facts = analyze(symbols, owner, function, server_action=kind == "server_action")
+                action = kind == "server_action"
+                facts = analyze(symbols, owner, function, server_action=action)
+                if trust is not None and not _admin_wrapper(value):
+                    for at, name in client_trust(symbols, owner, function, server_action=action):
+                        item = ClientTrust(
+                            file=owner.path, line=at, name=name, db_client=facts.db_client
+                        )
+                        if item not in trust:
+                            trust.append(item)
         if "[" in pattern:
             facts.uses_request_id = True
         maybe_guarded = wrapped or symbols.resolver.project_root(module.path) in guarded_roots
@@ -114,6 +125,13 @@ def build_routes(symbols: Symbols) -> list[RouteFact]:
                             module, "POST", f"action:{path}#{name}", "server_action", (module, node)
                         )
     return routes
+
+
+def _admin_wrapper(node: Node) -> bool:
+    """`withAdmin(handler)`: judged by the wrapper's name, never by the handler's own text."""
+    if node.type != "call_expression":
+        return False
+    return bool(_ADMIN.search(text(node.child_by_field_name("function"))))
 
 
 def _is_function(node: Node) -> bool:

@@ -11,6 +11,7 @@ from proofguard.inventory.sql import build_sql_model, is_migration
 from proofguard.inventory.symbols import Symbols
 from proofguard.inventory.ts import CODE_SUFFIXES, parse_module
 from proofguard.models import Inventory
+from proofguard.models.inventory import ClientTrust
 
 
 def load_texts(result: IngestResult) -> dict[str, str]:
@@ -44,9 +45,13 @@ def build_inventory(result: IngestResult, texts: dict[str, str] | None = None) -
         if s.reason != "excluded_dir" and s.path.rsplit("/", 1)[-1].startswith(".env")
     ]
 
+    trust: list[ClientTrust] = []
+    routes = build_routes(Symbols(modules, resolver), trust)
+
     return Inventory(
         import_graph=graph,
-        routes=tuple(build_routes(Symbols(modules, resolver))),
+        routes=tuple(routes),
+        client_trust=tuple(sorted(trust, key=lambda t: (t.file, t.line, t.name))),
         env_refs=tuple(env_refs(modules, set(graph.client_reachable))),
         tracked_files=snapshot.tracked_paths,
         sql=build_sql_model(texts, [p for p in missed if is_migration(p)]),

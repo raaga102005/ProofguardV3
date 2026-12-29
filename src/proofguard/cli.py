@@ -40,6 +40,11 @@ def main(argv: list[str] | None = None) -> int:
         help="also review routes with a model (default: gemini). Sends redacted code to the "
         "provider; Google may train on and review what its free tier receives",
     )
+    scanner.add_argument(
+        "--history",
+        action="store_true",
+        help="also search every commit for removed secrets (repositories you own or may audit)",
+    )
     args = parser.parse_args(argv)
 
     if args.command == "ingest":
@@ -47,7 +52,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "inventory":
         return _inventory(args.url)
     if args.command == "scan":
-        return _scan(args.url, args.format, args.output, args.llm)
+        return _scan(args.url, args.format, args.output, args.llm, args.history)
 
     if args.command == "checks":
         try:
@@ -113,11 +118,11 @@ def _print_inventory(inventory: Inventory) -> None:
         print(f"files with incomplete facts: {len(inventory.parse_incomplete)}")
 
 
-def _scan(url: str, style: str, output: Path | None, llm: str | None) -> int:
+def _scan(url: str, style: str, output: Path | None, llm: str | None, history: bool) -> int:
     """Exit code: 0 not failing, 1 verdict is FAIL, 2 the scan could not run."""
     try:
         registry = load_registry()
-        report = scan(url, registry, make_judge(llm) if llm else None)
+        report = scan(url, registry, make_judge(llm) if llm else None, history=history)
         rendered = render(report, registry, style)
         if output is not None:
             output.write_text(rendered + "\n", encoding="utf-8")
