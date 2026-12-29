@@ -11,7 +11,8 @@ from pathlib import Path
 from proofguard import __version__
 from proofguard.ingest import IngestError, ingest
 from proofguard.inventory import build_inventory
-from proofguard.llm import ClaudeJudge
+from proofguard.llm import JudgeError
+from proofguard.llm.providers import PROVIDERS, make_judge
 from proofguard.models import Inventory
 from proofguard.registry import RegistryError, load_registry
 from proofguard.report import FORMATS, render
@@ -33,8 +34,11 @@ def main(argv: list[str] | None = None) -> int:
     scanner.add_argument("--output", type=Path, help="write the report to this file")
     scanner.add_argument(
         "--llm",
-        action="store_true",
-        help="also review routes with Claude: sends redacted code to Anthropic and costs money",
+        nargs="?",
+        const="gemini",
+        choices=PROVIDERS,
+        help="also review routes with a model (default: gemini). Sends redacted code to the "
+        "provider; Google may train on and review what its free tier receives",
     )
     args = parser.parse_args(argv)
 
@@ -109,11 +113,11 @@ def _print_inventory(inventory: Inventory) -> None:
         print(f"files with incomplete facts: {len(inventory.parse_incomplete)}")
 
 
-def _scan(url: str, style: str, output: Path | None, llm: bool) -> int:
+def _scan(url: str, style: str, output: Path | None, llm: str | None) -> int:
     """Exit code: 0 not failing, 1 verdict is FAIL, 2 the scan could not run."""
     try:
         registry = load_registry()
-        report = scan(url, registry, ClaudeJudge() if llm else None)
+        report = scan(url, registry, make_judge(llm) if llm else None)
         rendered = render(report, registry, style)
         if output is not None:
             output.write_text(rendered + "\n", encoding="utf-8")
@@ -122,7 +126,7 @@ def _scan(url: str, style: str, output: Path | None, llm: bool) -> int:
             # A console that cannot show a character must not crash the scan.
             encoding = sys.stdout.encoding or "utf-8"
             print(rendered.encode(encoding, "replace").decode(encoding))
-    except (IngestError, RegistryError, OSError) as exc:
+    except (IngestError, JudgeError, RegistryError, OSError) as exc:
         print(f"scan error: {exc}", file=sys.stderr)
         return 2
     return 1 if report.verdict == "FAIL" else 0

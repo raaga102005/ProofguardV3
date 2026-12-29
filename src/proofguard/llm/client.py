@@ -89,10 +89,12 @@ class Usage:
     calls: int = 0
     input_tokens: int = 0
     output_tokens: int = 0
+    price_in: float = _PRICE_IN  # USD per million tokens
+    price_out: float = _PRICE_OUT
 
     @property
     def estimated_usd(self) -> float:
-        return (self.input_tokens * _PRICE_IN + self.output_tokens * _PRICE_OUT) / 1_000_000
+        return (self.input_tokens * self.price_in + self.output_tokens * self.price_out) / 1_000_000
 
 
 class JudgeError(Exception):

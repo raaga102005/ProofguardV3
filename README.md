@@ -63,10 +63,13 @@ reachable. There is deliberately no numeric score.
 
 ## The ownership check (`scan --llm`)
 
-Off by default. It sends the redacted source of selected routes, and the files they import,
-to Anthropic (model `claude-opus-5-6`), which costs money and needs `ANTHROPIC_API_KEY` or an
-`ant auth login` profile. That model requires 30-day data retention, and a declined request is
-retried on a fallback model. Only secrets of known shapes are redacted.
+Off by default. It sends the redacted source of selected routes, and the files they import, to
+a model provider. Only secrets of known shapes are redacted.
+
+| Flag | Model | Needs | Note |
+|---|---|---|---|
+| `--llm` or `--llm gemini` | `gemini-3.5-flash-lite` (override: `PROOFGUARD_GEMINI_MODEL`) | `GEMINI_API_KEY` | On the free tier Google may train on what is sent, and human reviewers may read it |
+| `--llm claude` | `claude-opus-5-6` | `ANTHROPIC_API_KEY` or `ant auth login` | Costs money; 30-day data retention; a declined request is retried on a fallback model |
 
 A route is sent only if the facts show it could lack an ownership check. A claim becomes a
 finding only if its quote is really at the cited place, and is reported at medium confidence
@@ -82,8 +85,8 @@ safe. The first 15 patterns (90 cases) are the ones the fact gate was tuned on; 
 
 ```
 python -m proofguard.bench.run                 # fact gate alone, free
-python -m proofguard.bench.run --model --yes --limit 4 --output trial.json     # cheap trial
-python -m proofguard.bench.run --model --yes --output benchmark/results/model.json   # all
+python -m proofguard.bench.run --model --no-tools --output benchmark/results/model-gemini.json
+python -m proofguard.bench.run --model --provider claude --yes   # all conditions, costs money
 ```
 
 | Fact gate alone, no model | Recall (95%) | False alarms (95%) | Precision if 5% of routes are flawed |

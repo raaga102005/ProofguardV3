@@ -26,7 +26,7 @@ def scan_ingested(result: IngestResult, registry: Registry, judge: Judge | None 
     detection.not_checked = [n for n in detection.not_checked if n.check_id != CHECK_ID]
     notes: tuple[str, ...] = ()
     if judge is None:
-        reason = "needs --llm, which sends code to Anthropic and costs money"
+        reason = "needs --llm, which sends code to a model provider"
         detection.not_checked.append(NotChecked(check_id=CHECK_ID, reason=reason))
     else:
         tools = InProcessTools(inventory, texts)

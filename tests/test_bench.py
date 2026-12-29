@@ -81,7 +81,7 @@ def test_summary_counts_recall_false_alarms_and_errors() -> None:
 
 
 def test_model_run_needs_explicit_confirmation(capsys: pytest.CaptureFixture[str]) -> None:
-    assert main(["--model"]) == 2
+    assert main(["--model", "--provider", "claude"]) == 2
     assert "--yes" in capsys.readouterr().out
 
 
@@ -90,14 +90,14 @@ def test_stopped_model_run_is_saved_and_resumed(
 ) -> None:
     judges: list[FakeJudge] = []
 
-    def make_judge() -> FakeJudge:
+    def make_judge(provider: str) -> FakeJudge:
         # The first judge dies on the second case; the next one answers everything.
         first = not judges
         judge = FakeJudge(*([NO_ISSUE] * 3 + [JudgeError("no credit", fatal=True)] * first))
         judges.append(judge)
         return judge
 
-    monkeypatch.setattr(run, "ClaudeJudge", make_judge)
+    monkeypatch.setattr(run, "make_judge", make_judge)
     target = tmp_path / "model.json"
     args = ["--model", "--yes", "--limit", "2", "--output", str(target)]
     assert main(args) == 2
