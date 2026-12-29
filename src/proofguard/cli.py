@@ -1,4 +1,4 @@
-"""Command-line entry point: registry inspection, ingest, inventory and detection."""
+"""Command-line entry point: registry inspection, scan, ingest and inventory."""
 
 from __future__ import annotations
 
@@ -9,11 +9,12 @@ from collections import Counter
 from pathlib import Path
 
 from proofguard import __version__
-from proofguard.detectors import run_detectors, to_findings
 from proofguard.ingest import IngestError, ingest
-from proofguard.inventory import build_inventory, load_texts
+from proofguard.inventory import build_inventory
 from proofguard.models import Inventory
 from proofguard.registry import RegistryError, load_registry
+from proofguard.report import FORMATS, render
+from proofguard.scan import scan
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -25,18 +26,18 @@ def main(argv: list[str] | None = None) -> int:
     fetch.add_argument("url", help="https://github.com/<owner>/<repo>")
     facts = sub.add_parser("inventory", help="show the facts extracted from a public GitHub repo")
     facts.add_argument("url", help="https://github.com/<owner>/<repo>")
-    detect = sub.add_parser(
-        "detect", help="run the deterministic detectors on a public GitHub repo"
-    )
-    detect.add_argument("url", help="https://github.com/<owner>/<repo>")
+    scanner = sub.add_parser("scan", help="scan a public GitHub repo and report a verdict")
+    scanner.add_argument("url", help="https://github.com/<owner>/<repo>")
+    scanner.add_argument("--format", choices=sorted(FORMATS), default="text")
+    scanner.add_argument("--output", type=Path, help="write the report to this file")
     args = parser.parse_args(argv)
 
     if args.command == "ingest":
         return _ingest(args.url)
     if args.command == "inventory":
         return _inventory(args.url)
-    if args.command == "detect":
-        return _detect(args.url)
+    if args.command == "scan":
+        return _scan(args.url, args.format, args.output)
 
     if args.command == "checks":
         try:
@@ -102,32 +103,23 @@ def _print_inventory(inventory: Inventory) -> None:
         print(f"files with incomplete facts: {len(inventory.parse_incomplete)}")
 
 
-def _detect(url: str) -> int:
-    """Exit code: 0 no findings, 1 findings, 2 the scan could not run."""
+def _scan(url: str, style: str, output: Path | None) -> int:
+    """Exit code: 0 not failing, 1 verdict is FAIL, 2 the scan could not run."""
     try:
         registry = load_registry()
-        with tempfile.TemporaryDirectory(prefix="proofguard-") as tmp:
-            result = ingest(url, Path(tmp))
-            texts = load_texts(result)
-            detection = run_detectors(build_inventory(result, texts), texts, registry)
-    except (IngestError, RegistryError) as exc:
+        report = scan(url, registry)
+        rendered = render(report, registry, style)
+        if output is not None:
+            output.write_text(rendered + "\n", encoding="utf-8")
+            print(f"{report.verdict}: report written to {output}")
+        else:
+            # A console that cannot show a character must not crash the scan.
+            encoding = sys.stdout.encoding or "utf-8"
+            print(rendered.encode(encoding, "replace").decode(encoding))
+    except (IngestError, RegistryError, OSError) as exc:
         print(f"scan error: {exc}", file=sys.stderr)
         return 2
-    findings = to_findings(detection, registry)
-    print(f"findings: {len(findings)}")
-    for f in findings:
-        check = registry.get(f.check_id)
-        print(f"\n[{f.severity.upper()}] {f.check_id} {check.title} ({f.confidence})")
-        print(f"  {f.file}:{f.line}")
-        print(f"  {f.snippet_redacted}")
-        print(f"  fix: {check.fix.strip()}")
-    print("\npassed:")
-    for p in detection.passed:
-        print(f"  {p.check_id}  {p.detail}")
-    print("not checked:")
-    for n in detection.not_checked:
-        print(f"  {n.check_id}  {n.reason}")
-    return 1 if findings else 0
+    return 1 if report.verdict == "FAIL" else 0
 
 
 if __name__ == "__main__":

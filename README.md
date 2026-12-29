@@ -11,10 +11,11 @@ Design: [docs/SPEC-revised.md](docs/SPEC-revised.md)
 
 ## Status
 
-Build steps 1-4 of 9: scaffold, stage contracts, check registry, redaction, CI, hardened
+Build steps 1-5 of 9 (the deterministic tool is usable): scaffold, stage contracts, check registry, redaction, CI, hardened
 ingest (public GitHub repos only) and inventory (import graph, route table, env references,
 replayed SQL migrations), and the first deterministic detectors: ENV-001, ENV-002, GIT-001,
-RLS-001 and RLS-002. Other registry checks are reported as "not checked".
+RLS-001 and RLS-002, and a report with a verdict. Other registry checks are reported as
+"not checked".
 
 ## Develop
 
@@ -26,7 +27,7 @@ ruff check . ; ruff format --check . ; mypy ; pytest
 proofguard checks
 proofguard ingest https://github.com/<owner>/<repo>
 proofguard inventory https://github.com/<owner>/<repo>
-proofguard detect https://github.com/<owner>/<repo>
+proofguard scan https://github.com/<owner>/<repo> --format markdown --output report.md
 ```
 
 ## Layout
@@ -36,6 +37,8 @@ src/proofguard/
   ingest/      stage 1: hardened bare clone, vetted text files only, caps, skip log
   inventory/   stage 2: tree-sitter facts and migration replay (heuristic, see below)
   detectors/   stage 3a: deterministic checks; every snippet they emit is redacted
+  report/      stage 5: verdict, coverage, text/JSON/Markdown output
+  scan.py      the whole pipeline
   models/      typed hand-offs between stages (snapshot, inventory, findings, report)
   registry/    checks.yaml: the closed vocabulary of checks, with fix text
   redact.py    secret redaction (raw secrets never reach reports, logs or prompts)
@@ -43,6 +46,18 @@ src/proofguard/
 tests/
 docs/SPEC-revised.md
 ```
+
+## Verdicts
+
+| Verdict | Meaning | Exit code |
+|---|---|---|
+| FAIL | a critical finding, or a high finding proven with certainty | 1 |
+| WARN | other findings | 0 |
+| PASS-WITH-GAPS | no findings, but some checks did not fully run | 0 |
+| PASS | no findings and every check ran | 0 |
+
+Exit code 2 means the scan could not run. While some registry checks are unbuilt, PASS is not
+reachable. There is deliberately no numeric score.
 
 ## Inventory limits
 

@@ -88,5 +88,6 @@ class Report(StrictModel):
     passed: tuple[Passed, ...] = ()
     not_checked: tuple[NotChecked, ...] = ()
     coverage: Coverage
+    notes: tuple[str, ...] = ()  # e.g. how many files were skipped, and why
     # Informational only; the verdict tier is authoritative.
     score: int | None = Field(default=None, ge=0, le=100)
