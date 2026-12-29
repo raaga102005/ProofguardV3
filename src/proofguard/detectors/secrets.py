@@ -77,11 +77,15 @@ def find_secrets(text: str) -> list[Secret]:
     return found
 
 
-def redact_line(line: str, limit: int = 160) -> str:
-    """A source line that is safe to show: recognised secrets and every JWT masked."""
+def mask(text: str) -> str:
+    """Hide recognised secrets, every JWT and long opaque literals. Line count is kept."""
     for pattern in (_JWT, *(p for _, p in _SHAPES)):
-        line = pattern.sub(lambda m: redact_secret(m[0]), line)
+        text = pattern.sub(lambda m: redact_secret(m[0]), text)
     # Any remaining long opaque string literal might be a secret we do not recognise.
-    line = re.sub(r"""(["'`])[A-Za-z0-9+/=_-]{24,}\1""", r"\1[REDACTED]\1", line)
-    line = line.strip()
+    return re.sub(r"""(["'`])[A-Za-z0-9+/=_-]{24,}\1""", r"\1[REDACTED]\1", text)
+
+
+def redact_line(line: str, limit: int = 160) -> str:
+    """A source line that is safe to show."""
+    line = mask(line).strip()
     return line if len(line) <= limit else line[:limit] + " [truncated]"

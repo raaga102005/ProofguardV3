@@ -57,6 +57,7 @@ def render_text(report: Report, registry: Registry) -> str:
             f"[{f.severity.upper()}] {f.check_id} {check.title} ({f.confidence})",
             f"  {_clean(f.file)}:{f.line}",
             f"  {_clean(f.snippet_redacted)}",
+            *([f"  model says: {_clean(f.model_note)}"] if f.model_note else []),
             f"  why: {check.explanation.strip()}",
             f"  fix: {check.fix.strip()}",
         ]
@@ -89,6 +90,7 @@ def render_markdown(report: Report, registry: Registry) -> str:
             "",
             *_code_block(f.snippet_redacted),
             "",
+            *([f"**Model says:** {_md(f.model_note)}", ""] if f.model_note else []),
             f"**Why:** {check.explanation.strip()}",
             "",
             f"**Fix:** {check.fix.strip()}",

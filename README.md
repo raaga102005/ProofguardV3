@@ -11,11 +11,12 @@ Design: [docs/SPEC-revised.md](docs/SPEC-revised.md)
 
 ## Status
 
-Build steps 1-5 of 9 (the deterministic tool is usable): scaffold, stage contracts, check registry, redaction, CI, hardened
+Build steps 1-6 of 9 (the deterministic tool is usable): scaffold, stage contracts, check registry, redaction, CI, hardened
 ingest (public GitHub repos only) and inventory (import graph, route table, env references,
 replayed SQL migrations), and the first deterministic detectors: ENV-001, ENV-002, GIT-001,
 RLS-001 and RLS-002, and a report with a verdict. Other registry checks are reported as
-"not checked".
+"not checked". The model-backed ownership check (AUTHZ-001) is optional and not yet measured
+on real code.
 
 ## Develop
 
@@ -37,6 +38,7 @@ src/proofguard/
   ingest/      stage 1: hardened bare clone, vetted text files only, caps, skip log
   inventory/   stage 2: tree-sitter facts and migration replay (heuristic, see below)
   detectors/   stage 3a: deterministic checks; every snippet they emit is redacted
+  llm/         stage 3b: fact-gated ownership review (`--llm`)
   report/      stage 5: verdict, coverage, text/JSON/Markdown output
   scan.py      the whole pipeline
   models/      typed hand-offs between stages (snapshot, inventory, findings, report)
@@ -58,6 +60,18 @@ docs/SPEC-revised.md
 
 Exit code 2 means the scan could not run. While some registry checks are unbuilt, PASS is not
 reachable. There is deliberately no numeric score.
+
+## The ownership check (`scan --llm`)
+
+Off by default. It sends the redacted source of selected routes, and the files they import,
+to Anthropic (model `claude-opus-5-6`), which costs money and needs `ANTHROPIC_API_KEY` or an
+`ant auth login` profile. That model requires 30-day data retention, and a declined request is
+retried on a fallback model. Only secrets of known shapes are redacted.
+
+A route is sent only if the facts show it could lack an ownership check. A claim becomes a
+finding only if its quote is really at the cited place, and is reported at medium confidence
+(it can WARN, never FAIL). At most 25 routes per scan. Data fetched inside page components is
+not covered, only API routes and server actions.
 
 ## Inventory limits
 

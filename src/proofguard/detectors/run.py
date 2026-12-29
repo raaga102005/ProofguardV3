@@ -45,6 +45,10 @@ def to_findings(detection: Detection, registry: Registry) -> list[Finding]:
         )
         registry.validate_finding(finding)
         findings.append(finding)
+    return sort_findings(findings)
+
+
+def sort_findings(findings: list[Finding]) -> list[Finding]:
     return sorted(
         findings,
         key=lambda f: (-SEVERITY_WEIGHT[f.severity], f.check_id, f.file, f.line),

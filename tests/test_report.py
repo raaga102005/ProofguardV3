@@ -129,7 +129,7 @@ def test_exit_codes(
     verdict: str, code: int, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     report = hostile_report().model_copy(update={"verdict": verdict})
-    monkeypatch.setattr(cli, "scan", lambda url, registry: report)
+    monkeypatch.setattr(cli, "scan", lambda url, registry, judge: report)
     target = tmp_path / "report.md"
     args = ["scan", report.repo_url, "--format", "markdown", "--output", str(target)]
     assert cli.main(args) == code
@@ -137,7 +137,7 @@ def test_exit_codes(
 
 
 def test_scan_failure_exits_2(monkeypatch: pytest.MonkeyPatch) -> None:
-    def broken(url: str, registry: object) -> Report:
+    def broken(url: str, registry: object, judge: object) -> Report:
         raise IngestError("nope")
 
     monkeypatch.setattr(cli, "scan", broken)

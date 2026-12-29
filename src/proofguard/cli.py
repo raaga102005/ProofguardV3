@@ -11,6 +11,7 @@ from pathlib import Path
 from proofguard import __version__
 from proofguard.ingest import IngestError, ingest
 from proofguard.inventory import build_inventory
+from proofguard.llm import ClaudeJudge
 from proofguard.models import Inventory
 from proofguard.registry import RegistryError, load_registry
 from proofguard.report import FORMATS, render
@@ -30,6 +31,11 @@ def main(argv: list[str] | None = None) -> int:
     scanner.add_argument("url", help="https://github.com/<owner>/<repo>")
     scanner.add_argument("--format", choices=sorted(FORMATS), default="text")
     scanner.add_argument("--output", type=Path, help="write the report to this file")
+    scanner.add_argument(
+        "--llm",
+        action="store_true",
+        help="also review routes with Claude: sends redacted code to Anthropic and costs money",
+    )
     args = parser.parse_args(argv)
 
     if args.command == "ingest":
@@ -37,7 +43,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "inventory":
         return _inventory(args.url)
     if args.command == "scan":
-        return _scan(args.url, args.format, args.output)
+        return _scan(args.url, args.format, args.output, args.llm)
 
     if args.command == "checks":
         try:
@@ -103,11 +109,11 @@ def _print_inventory(inventory: Inventory) -> None:
         print(f"files with incomplete facts: {len(inventory.parse_incomplete)}")
 
 
-def _scan(url: str, style: str, output: Path | None) -> int:
+def _scan(url: str, style: str, output: Path | None, llm: bool) -> int:
     """Exit code: 0 not failing, 1 verdict is FAIL, 2 the scan could not run."""
     try:
         registry = load_registry()
-        report = scan(url, registry)
+        report = scan(url, registry, ClaudeJudge() if llm else None)
         rendered = render(report, registry, style)
         if output is not None:
             output.write_text(rendered + "\n", encoding="utf-8")
