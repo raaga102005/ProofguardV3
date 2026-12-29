@@ -36,7 +36,8 @@ def scan_ingested(result: IngestResult, registry: Registry, judge: Judge | None 
         detection.not_checked += llm.not_checked
         notes = (
             f"model calls: {llm.usage.calls}, estimated cost ${llm.usage.estimated_usd:.2f}",
-            "model-reported findings are not independently confirmed yet; check each one",
+            "model-reported findings are a model's judgement, not proof; check each one",
+            *(f"model claim dropped by the {why} gate: {label}" for label, why in llm.dropped),
         )
     report = build_report(result.snapshot, detection, findings, registry)
     return report.model_copy(update={"notes": report.notes + notes})

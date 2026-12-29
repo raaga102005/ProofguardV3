@@ -11,7 +11,7 @@ Design: [docs/SPEC-revised.md](docs/SPEC-revised.md)
 
 ## Status
 
-Build steps 1-6 of 9 (the deterministic tool is usable): scaffold, stage contracts, check registry, redaction, CI, hardened
+Build steps 1-7 of 9 (the deterministic tool is usable): scaffold, stage contracts, check registry, redaction, CI, hardened
 ingest (public GitHub repos only) and inventory (import graph, route table, env references,
 replayed SQL migrations), and the first deterministic detectors: ENV-001, ENV-002, GIT-001,
 RLS-001 and RLS-002, and a report with a verdict. Other registry checks are reported as
@@ -70,8 +70,30 @@ retried on a fallback model. Only secrets of known shapes are redacted.
 
 A route is sent only if the facts show it could lack an ownership check. A claim becomes a
 finding only if its quote is really at the cited place, and is reported at medium confidence
-(it can WARN, never FAIL). At most 25 routes per scan. Data fetched inside page components is
+(it can WARN, never FAIL). A second call then
+tries to disprove the claim; it can drop it only by pointing at real protection. At most 25 routes per scan. Data fetched inside page components is
 not covered, only API routes and server actions.
+
+## Benchmark v0
+
+30 minimal pairs (15 ownership patterns, two record types each), one vulnerable and one safe.
+
+```
+python -m proofguard.bench.run                 # fact gate alone, free
+python -m proofguard.bench.run --model --yes   # all conditions with Claude, costs money
+```
+
+| Condition | Recall (95%) | False alarms (95%) |
+|---|---|---|
+| Fact gate alone, no model | 93% (80-100%) | 7% (0-20%) |
+| Model conditions | not run yet | not run yet |
+
+Intervals are bootstrapped over patterns. **Read this with care:** the cases and the detector
+have the same author (an AI model), so they share blind spots, and this is not evidence of
+accuracy on real applications. Because the gate already filters most safe cases, the pairs
+also say little about the model's own false alarms. Known miss: an ownership comparison that
+runs after the record was already changed makes the gate skip the route. Not included: third
+party baselines (Gitleaks, Semgrep), significance tests, cases from other generators.
 
 ## Inventory limits
 

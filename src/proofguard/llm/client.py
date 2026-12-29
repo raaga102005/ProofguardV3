@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Literal, Protocol
+from typing import Literal, Protocol, TypeVar, get_args
 
 import anthropic
 from pydantic import BaseModel, ConfigDict, ValidationError
@@ -13,9 +13,11 @@ _PRICE_IN, _PRICE_OUT = 4.00, 20.00  # USD per million tokens for MODEL
 _FALLBACK_BETA = "server-side-fallback-2026-07-01"
 
 
-class Verdict(BaseModel):
+class _Answer(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
 
+
+class Verdict(_Answer):
     verdict: Literal["issue", "no_issue"]
     check_id: Literal["AUTHZ-001"]
     file: str
@@ -25,20 +27,35 @@ class Verdict(BaseModel):
     claim: str
 
 
-_SCHEMA: dict[str, object] = {
-    "type": "object",
-    "additionalProperties": False,
-    "properties": {
-        "verdict": {"type": "string", "enum": ["issue", "no_issue"]},
-        "check_id": {"type": "string", "enum": ["AUTHZ-001"]},
-        "file": {"type": "string"},
-        "start_line": {"type": "integer"},
-        "end_line": {"type": "integer"},
-        "quote": {"type": "string"},
-        "claim": {"type": "string"},
-    },
-    "required": ["verdict", "check_id", "file", "start_line", "end_line", "quote", "claim"],
-}
+class Refutation(_Answer):
+    """The second opinion: was an ownership check found that defeats the claim?"""
+
+    check_found: bool
+    file: str
+    start_line: int
+    end_line: int
+    quote: str
+
+
+AnswerT = TypeVar("AnswerT", bound=_Answer)
+
+
+def _schema(answer: type[_Answer]) -> dict[str, object]:
+    """The JSON schema the API is asked to enforce (closed object, everything required)."""
+    types = {int: "integer", str: "string", bool: "boolean"}
+    properties: dict[str, object] = {}
+    for name, info in answer.model_fields.items():
+        kind = info.annotation
+        if kind in types:
+            properties[name] = {"type": types[kind]}
+        else:  # a Literal
+            properties[name] = {"type": "string", "enum": list(get_args(kind))}
+    return {
+        "type": "object",
+        "additionalProperties": False,
+        "properties": properties,
+        "required": list(properties),
+    }
 
 
 @dataclass
@@ -63,7 +80,7 @@ class JudgeError(Exception):
 class Judge(Protocol):
     usage: Usage
 
-    def ask(self, system: str, prompt: str) -> Verdict: ...
+    def ask(self, system: str, prompt: str, answer: type[AnswerT]) -> AnswerT: ...
 
 
 class ClaudeJudge:
@@ -71,7 +88,7 @@ class ClaudeJudge:
         self._client = client or anthropic.Anthropic()
         self.usage = Usage()
 
-    def ask(self, system: str, prompt: str) -> Verdict:
+    def ask(self, system: str, prompt: str, answer: type[AnswerT]) -> AnswerT:
         try:
             response = self._client.beta.messages.create(
                 model=MODEL,
@@ -80,7 +97,7 @@ class ClaudeJudge:
                 messages=[{"role": "user", "content": prompt}],
                 output_config={
                     "effort": "high",
-                    "format": {"type": "json_schema", "schema": _SCHEMA},
+                    "format": {"type": "json_schema", "schema": _schema(answer)},
                 },
                 betas=[_FALLBACK_BETA],
                 fallbacks="default",  # retry on another model if this one declines
@@ -104,6 +121,6 @@ class ClaudeJudge:
             raise JudgeError(f"the model did not finish ({response.stop_reason})")
         text = "".join(block.text for block in response.content if block.type == "text")
         try:
-            return Verdict.model_validate_json(text)
+            return answer.model_validate_json(text)
         except ValidationError as exc:
             raise JudgeError("the model's answer did not match the schema") from exc

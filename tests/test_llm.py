@@ -12,6 +12,7 @@ import pytest
 
 from proofguard.ingest import IngestResult
 from proofguard.llm import ClaudeJudge, JudgeError, LlmResult, Usage, Verdict, detect_idor
+from proofguard.llm.client import AnswerT, Refutation
 from proofguard.llm.tools import InProcessTools, ToolLimitError
 from proofguard.models import RepoSnapshot
 from proofguard.registry import load_registry
@@ -39,20 +40,34 @@ def claim(**changes: object) -> Verdict:
 
 
 NO_ISSUE = claim(verdict="no_issue", file="", start_line=0, end_line=0, quote="", claim="")
+NOT_FOUND = Refutation(check_found=False, file="", start_line=0, end_line=0, quote="")
+
+
+def found(**changes: object) -> Refutation:
+    values: dict[str, object] = {
+        "check_found": True,
+        "file": ROUTE,
+        "start_line": QUOTE_LINE,
+        "end_line": QUOTE_LINE,
+        "quote": QUOTE,
+    }
+    return Refutation.model_validate(values | changes)
 
 
 class FakeJudge:
-    def __init__(self, *answers: Verdict | JudgeError) -> None:
+    def __init__(self, *answers: Verdict | Refutation | JudgeError) -> None:
         self.answers = list(answers)
         self.prompts: list[str] = []
         self.usage = Usage()
 
-    def ask(self, system: str, prompt: str) -> Verdict:
+    def ask(self, system: str, prompt: str, answer: type[AnswerT]) -> AnswerT:
         self.prompts.append(prompt)
-        answer = self.answers.pop(0) if self.answers else NO_ISSUE
-        if isinstance(answer, JudgeError):
-            raise answer
-        return answer
+        default = NOT_FOUND if answer is Refutation else NO_ISSUE
+        reply = self.answers.pop(0) if self.answers else default
+        if isinstance(reply, JudgeError):
+            raise reply
+        assert isinstance(reply, answer)
+        return reply
 
 
 def project(body: str = VULNERABLE, **extra: str) -> dict[str, str]:
@@ -83,12 +98,14 @@ def rls(policy: str) -> dict[str, str]:
     return {"supabase/migrations/1.sql": sql}
 
 
-def test_anchored_claim_becomes_a_medium_confidence_finding(tmp_path: Path) -> None:
-    result = review(tmp_path, project(), FakeJudge(claim(start_line=1, end_line=99)))
+def test_claim_that_survives_both_gates_is_reported(tmp_path: Path) -> None:
+    judge = FakeJudge(claim(start_line=1, end_line=99))
+    result = review(tmp_path, project(), judge)
+    assert "The claim (also untrusted)" in judge.prompts[1]
     (finding,) = result.findings
     assert (finding.file, finding.line, finding.severity) == (ROUTE, QUOTE_LINE, "high")
-    assert finding.confidence == "medium"  # so it warns, and never fails a build alone
-    assert finding.gates_passed == ("schema", "anchor")
+    assert finding.confidence == "high"  # not "certain", so it warns and never fails alone
+    assert finding.gates_passed == ("schema", "anchor", "confirm")
     assert not result.passed and not result.not_checked
 
 
@@ -158,6 +175,14 @@ def test_prompt_is_redacted_numbered_and_includes_helpers(tmp_path: Path) -> Non
     assert '=== file "lib/server.ts"' in prompt
     assert '| === file "x"' in prompt  # repository text cannot forge a file boundary
     assert "lib/admin.ts" not in prompt  # not imported by this route
+
+
+def test_confirm_gate_drops_a_claim_only_with_evidence(tmp_path: Path) -> None:
+    dropped = review(tmp_path, project(), FakeJudge(claim(), found()))
+    assert dropped.findings == [] and dropped.dropped == [("GET /api/todos/[id]", "confirm")]
+    for unsupported in (found(quote="if (data.owner !== user.id)"), found(file="", quote="")):
+        kept = review(tmp_path, project(), FakeJudge(claim(), unsupported))
+        assert len(kept.findings) == 1
 
 
 def test_route_without_a_request_id_needs_no_call(tmp_path: Path) -> None:
@@ -243,7 +268,7 @@ def message(stop_reason: str, text: str) -> dict[str, object]:
 def test_request_shape_parsing_and_cost() -> None:
     seen: list[dict[str, object]] = []
     judge = client(200, message("end_turn", NO_ISSUE.model_dump_json()), seen)
-    assert judge.ask("system", "prompt") == NO_ISSUE
+    assert judge.ask("system", "prompt", Verdict) == NO_ISSUE
     (body,) = seen
     assert body["model"] == "claude-opus-5-6"
     assert body["fallbacks"] == "default"
@@ -263,5 +288,5 @@ def test_request_shape_parsing_and_cost() -> None:
 )
 def test_unusable_responses_raise(status: int, payload: dict[str, object], fatal: bool) -> None:
     with pytest.raises(JudgeError) as caught:
-        client(status, payload, []).ask("system", "prompt")
+        client(status, payload, []).ask("system", "prompt", Verdict)
     assert caught.value.fatal is fatal

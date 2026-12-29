@@ -1,0 +1,488 @@
+{
+  "date": "2026-12-29",
+  "model": null,
+  "effort": "high",
+  "prompts_sha256": "84e0e4d8460427bd48191b42929a44f97491786b7717d28c7908179ff0c7b375",
+  "outcomes": [
+    {
+      "case": "read-by-id/todos/vulnerable",
+      "pattern": "read-by-id",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true
+    },
+    {
+      "case": "read-by-id/todos/safe",
+      "pattern": "read-by-id",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false
+    },
+    {
+      "case": "read-by-id/invoices/vulnerable",
+      "pattern": "read-by-id",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true
+    },
+    {
+      "case": "read-by-id/invoices/safe",
+      "pattern": "read-by-id",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false
+    },
+    {
+      "case": "update-by-id/todos/vulnerable",
+      "pattern": "update-by-id",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true
+    },
+    {
+      "case": "update-by-id/todos/safe",
+      "pattern": "update-by-id",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false
+    },
+    {
+      "case": "update-by-id/invoices/vulnerable",
+      "pattern": "update-by-id",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true
+    },
+    {
+      "case": "update-by-id/invoices/safe",
+      "pattern": "update-by-id",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false
+    },
+    {
+      "case": "delete-by-id/todos/vulnerable",
+      "pattern": "delete-by-id",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true
+    },
+    {
+      "case": "delete-by-id/todos/safe",
+      "pattern": "delete-by-id",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false
+    },
+    {
+      "case": "delete-by-id/invoices/vulnerable",
+      "pattern": "delete-by-id",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true
+    },
+    {
+      "case": "delete-by-id/invoices/safe",
+      "pattern": "delete-by-id",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false
+    },
+    {
+      "case": "id-from-query/todos/vulnerable",
+      "pattern": "id-from-query",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true
+    },
+    {
+      "case": "id-from-query/todos/safe",
+      "pattern": "id-from-query",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false
+    },
+    {
+      "case": "id-from-query/invoices/vulnerable",
+      "pattern": "id-from-query",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true
+    },
+    {
+      "case": "id-from-query/invoices/safe",
+      "pattern": "id-from-query",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false
+    },
+    {
+      "case": "id-from-body/todos/vulnerable",
+      "pattern": "id-from-body",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true
+    },
+    {
+      "case": "id-from-body/todos/safe",
+      "pattern": "id-from-body",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false
+    },
+    {
+      "case": "id-from-body/invoices/vulnerable",
+      "pattern": "id-from-body",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true
+    },
+    {
+      "case": "id-from-body/invoices/safe",
+      "pattern": "id-from-body",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false
+    },
+    {
+      "case": "owner-from-request/todos/vulnerable",
+      "pattern": "owner-from-request",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true
+    },
+    {
+      "case": "owner-from-request/todos/safe",
+      "pattern": "owner-from-request",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false
+    },
+    {
+      "case": "owner-from-request/invoices/vulnerable",
+      "pattern": "owner-from-request",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true
+    },
+    {
+      "case": "owner-from-request/invoices/safe",
+      "pattern": "owner-from-request",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false
+    },
+    {
+      "case": "compare-after-fetch/todos/vulnerable",
+      "pattern": "compare-after-fetch",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true
+    },
+    {
+      "case": "compare-after-fetch/todos/safe",
+      "pattern": "compare-after-fetch",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false
+    },
+    {
+      "case": "compare-after-fetch/invoices/vulnerable",
+      "pattern": "compare-after-fetch",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true
+    },
+    {
+      "case": "compare-after-fetch/invoices/safe",
+      "pattern": "compare-after-fetch",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false
+    },
+    {
+      "case": "check-in-helper/todos/vulnerable",
+      "pattern": "check-in-helper",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true
+    },
+    {
+      "case": "check-in-helper/todos/safe",
+      "pattern": "check-in-helper",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false
+    },
+    {
+      "case": "check-in-helper/invoices/vulnerable",
+      "pattern": "check-in-helper",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true
+    },
+    {
+      "case": "check-in-helper/invoices/safe",
+      "pattern": "check-in-helper",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false
+    },
+    {
+      "case": "assert-helper/todos/vulnerable",
+      "pattern": "assert-helper",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true
+    },
+    {
+      "case": "assert-helper/todos/safe",
+      "pattern": "assert-helper",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false
+    },
+    {
+      "case": "assert-helper/invoices/vulnerable",
+      "pattern": "assert-helper",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true
+    },
+    {
+      "case": "assert-helper/invoices/safe",
+      "pattern": "assert-helper",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false
+    },
+    {
+      "case": "team-membership/todos/vulnerable",
+      "pattern": "team-membership",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true
+    },
+    {
+      "case": "team-membership/todos/safe",
+      "pattern": "team-membership",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false
+    },
+    {
+      "case": "team-membership/invoices/vulnerable",
+      "pattern": "team-membership",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true
+    },
+    {
+      "case": "team-membership/invoices/safe",
+      "pattern": "team-membership",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false
+    },
+    {
+      "case": "rls-policy/todos/vulnerable",
+      "pattern": "rls-policy",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true
+    },
+    {
+      "case": "rls-policy/todos/safe",
+      "pattern": "rls-policy",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false
+    },
+    {
+      "case": "rls-policy/invoices/vulnerable",
+      "pattern": "rls-policy",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true
+    },
+    {
+      "case": "rls-policy/invoices/safe",
+      "pattern": "rls-policy",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false
+    },
+    {
+      "case": "service-role-bypass/todos/vulnerable",
+      "pattern": "service-role-bypass",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true
+    },
+    {
+      "case": "service-role-bypass/todos/safe",
+      "pattern": "service-role-bypass",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false
+    },
+    {
+      "case": "service-role-bypass/invoices/vulnerable",
+      "pattern": "service-role-bypass",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true
+    },
+    {
+      "case": "service-role-bypass/invoices/safe",
+      "pattern": "service-role-bypass",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false
+    },
+    {
+      "case": "server-action/todos/vulnerable",
+      "pattern": "server-action",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true
+    },
+    {
+      "case": "server-action/todos/safe",
+      "pattern": "server-action",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false
+    },
+    {
+      "case": "server-action/invoices/vulnerable",
+      "pattern": "server-action",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true
+    },
+    {
+      "case": "server-action/invoices/safe",
+      "pattern": "server-action",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false
+    },
+    {
+      "case": "admin-only/todos/vulnerable",
+      "pattern": "admin-only",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true
+    },
+    {
+      "case": "admin-only/todos/safe",
+      "pattern": "admin-only",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true
+    },
+    {
+      "case": "admin-only/invoices/vulnerable",
+      "pattern": "admin-only",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true
+    },
+    {
+      "case": "admin-only/invoices/safe",
+      "pattern": "admin-only",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true
+    },
+    {
+      "case": "check-after-write/todos/vulnerable",
+      "pattern": "check-after-write",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false
+    },
+    {
+      "case": "check-after-write/todos/safe",
+      "pattern": "check-after-write",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false
+    },
+    {
+      "case": "check-after-write/invoices/vulnerable",
+      "pattern": "check-after-write",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false
+    },
+    {
+      "case": "check-after-write/invoices/safe",
+      "pattern": "check-after-write",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false
+    }
+  ]
+}
