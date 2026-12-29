@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
 
+from proofguard.bench import run
 from proofguard.bench.cases import cases
 from proofguard.bench.run import (
     Outcome,
@@ -18,7 +20,8 @@ from proofguard.bench.run import (
     summarise,
 )
 from proofguard.inventory import build_inventory
-from tests.test_llm import FakeJudge, claim
+from proofguard.llm import JudgeError
+from tests.test_llm import NO_ISSUE, FakeJudge, claim
 
 ALL = cases()
 
@@ -80,3 +83,34 @@ def test_summary_counts_recall_false_alarms_and_errors() -> None:
 def test_model_run_needs_explicit_confirmation(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["--model"]) == 2
     assert "--yes" in capsys.readouterr().out
+
+
+def test_stopped_model_run_is_saved_and_resumed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    judges: list[FakeJudge] = []
+
+    def make_judge() -> FakeJudge:
+        # The first judge dies on the second case; the next one answers everything.
+        first = not judges
+        judge = FakeJudge(*([NO_ISSUE] * 3 + [JudgeError("no credit", fatal=True)] * first))
+        judges.append(judge)
+        return judge
+
+    monkeypatch.setattr(run, "ClaudeJudge", make_judge)
+    target = tmp_path / "model.json"
+    args = ["--model", "--yes", "--limit", "2", "--output", str(target)]
+    assert main(args) == 2
+    saved = json.loads(target.read_text("utf-8"))["outcomes"]
+    assert {o["case"] for o in saved} == {ALL[0].name}
+    assert main(args) == 0
+    finished = json.loads(target.read_text("utf-8"))["outcomes"]
+    assert finished[: len(saved)] == saved
+    assert {o["case"] for o in finished} == {ALL[0].name, ALL[1].name}
+
+
+def test_results_from_other_settings_are_not_mixed(tmp_path: Path) -> None:
+    target = tmp_path / "old.json"
+    target.write_text('{"model": "other", "outcomes": []}', encoding="utf-8")
+    assert main(["--model", "--yes", "--output", str(target)]) == 2
+    assert "other" in target.read_text("utf-8")

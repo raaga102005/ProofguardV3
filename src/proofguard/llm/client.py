@@ -168,6 +168,9 @@ class ClaudeJudge:
             raise JudgeError("the API rejected the credentials", fatal=True) from exc
         except anthropic.NotFoundError as exc:
             raise JudgeError(f"model {MODEL} is not available", fatal=True) from exc
+        except anthropic.BadRequestError as exc:
+            # A malformed request or an empty credit balance: every later call would fail too.
+            raise JudgeError(f"the API refused the request: {exc.message}", fatal=True) from exc
         except anthropic.APIStatusError as exc:
             raise JudgeError(f"API error {exc.status_code}") from exc
         except anthropic.APIConnectionError as exc:

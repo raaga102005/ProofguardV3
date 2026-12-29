@@ -82,7 +82,8 @@ safe. The first 15 patterns (90 cases) are the ones the fact gate was tuned on; 
 
 ```
 python -m proofguard.bench.run                 # fact gate alone, free
-python -m proofguard.bench.run --model --yes   # all conditions with Claude, costs money
+python -m proofguard.bench.run --model --yes --limit 4 --output trial.json     # cheap trial
+python -m proofguard.bench.run --model --yes --output benchmark/results/model.json   # all
 ```
 
 | Fact gate alone, no model | Recall (95%) | False alarms (95%) | Precision if 5% of routes are flawed |

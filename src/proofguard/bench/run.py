@@ -2,6 +2,9 @@
 
     python -m proofguard.bench.run                 # no model: the fact gate alone, free
     python -m proofguard.bench.run --model --yes   # with Claude: costs money
+    python -m proofguard.bench.run --model --yes --limit 4   # cheap trial first
+
+With --output, results are saved after every case and a rerun continues where it stopped.
 
 Conditions: A = bundled context, no gates ("claim"); B = bundled with gates ("anchor+confirm");
 C and D = the same two with the model reading files through tools, served over MCP. Every gate
@@ -210,28 +213,70 @@ def report(outcomes: list[Outcome]) -> str:
     return "\n\n".join(parts)
 
 
+def _settings(model: bool) -> dict[str, object]:
+    prompts = SYSTEM + TOOL_NOTE + CONFIRM_SYSTEM + WHOLE_FILE_SYSTEM
+    return {
+        "model": MODEL if model else None,
+        "effort": "high",
+        "prompts_sha256": hashlib.sha256(prompts.encode()).hexdigest(),
+    }
+
+
+def _resume(path: Path | None, settings: dict[str, object]) -> list[Outcome]:
+    """Earlier model results, only if they were made with the same model and prompts."""
+    if path is None or not path.exists():
+        return []
+    record = json.loads(path.read_text(encoding="utf-8"))
+    if any(record.get(key) != value for key, value in settings.items()):
+        raise ValueError(f"{path} was made with other settings; choose another --output")
+    return [Outcome(**item) for item in record["outcomes"]]
+
+
+def _save(path: Path, settings: dict[str, object], outcomes: list[Outcome]) -> None:
+    record = {"date": datetime.date.today().isoformat(), **settings}
+    record["outcomes"] = [asdict(o) for o in outcomes]
+    partial = path.with_name(path.name + ".tmp")
+    partial.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8", newline="\n")
+    partial.replace(path)  # never leaves a half-written results file
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="proofguard.bench.run")
     parser.add_argument("--model", action="store_true", help="include the model conditions")
     parser.add_argument("--runs", type=int, default=1, help="repeats per case (model only)")
     parser.add_argument("--yes", action="store_true", help="confirm that --model costs money")
     parser.add_argument("--output", type=Path, help="write every outcome to this JSON file")
+    parser.add_argument("--limit", type=int, help="only the first N cases, for a trial run")
     args = parser.parse_args(argv)
-    all_cases = cases()
+    all_cases = cases()[: args.limit]
     if args.model and not args.yes:
         calls = 8 * len(all_cases) * args.runs  # tool conditions take several turns
         print(f"--model makes up to {calls} calls to {MODEL}, very roughly ${calls * 0.05:.0f}.")
         print("Run again with --yes to proceed.")
         return 2
 
+    settings = _settings(args.model)
+    try:
+        outcomes = _resume(args.output, settings) if args.model else []
+    except ValueError as exc:
+        print(exc, file=sys.stderr)
+        return 2
+    done = {(o.case, o.run) for o in outcomes}
     judge = ClaudeJudge() if args.model else None
-    outcomes: list[Outcome] = []
     try:
         for run in range(args.runs if args.model else 1):
             for index, case in enumerate(all_cases, start=1):
+                if (case.name, run) in done:
+                    continue
                 if judge is not None:
-                    print(f"run {run + 1}: {index}/{len(all_cases)} {case.name}", file=sys.stderr)
+                    spent = judge.usage.estimated_usd
+                    print(
+                        f"run {run + 1}: {index}/{len(all_cases)} {case.name} (${spent:.2f})",
+                        file=sys.stderr,
+                    )
                 outcomes += evaluate(case, run, judge)
+                if args.output and judge is not None:
+                    _save(args.output, settings, outcomes)
     except JudgeError as exc:
         print(f"benchmark stopped: {exc}", file=sys.stderr)
         return 2
@@ -239,16 +284,7 @@ def main(argv: list[str] | None = None) -> int:
     if judge is not None:
         print(f"calls {judge.usage.calls}, estimated ${judge.usage.estimated_usd:.2f}")
     if args.output:
-        record = {
-            "date": datetime.date.today().isoformat(),
-            "model": MODEL if args.model else None,
-            "effort": "high",
-            "prompts_sha256": hashlib.sha256(
-                (SYSTEM + TOOL_NOTE + CONFIRM_SYSTEM + WHOLE_FILE_SYSTEM).encode()
-            ).hexdigest(),
-            "outcomes": [asdict(o) for o in outcomes],
-        }
-        args.output.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+        _save(args.output, settings, outcomes)
     return 0
 
 
