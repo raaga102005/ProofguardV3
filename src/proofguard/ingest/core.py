@@ -6,6 +6,7 @@ create symlinks or junctions, escape the output folder, or trigger git filters.
 
 from __future__ import annotations
 
+import codecs
 import hashlib
 import subprocess  # noqa: S404
 import threading
@@ -23,6 +24,7 @@ from proofguard.models.snapshot import SkipReason
 
 _EXCLUDED_ANYWHERE = frozenset({"node_modules", ".next", ".vercel", ".turbo"})
 _EXCLUDED_AT_ROOT = frozenset({"dist", "build", "out", "coverage"})
+_UTF16_BOMS = (codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)
 _SOURCE_SUFFIXES = (".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".toml")
 
 
@@ -260,6 +262,13 @@ def snapshot_from_git_dir(
                 skip(entry.path, reason)
                 continue
             data = reader.read(entry.oid, entry.size)
+            if data.startswith(_UTF16_BOMS):
+                # PowerShell 5.1 writes UTF-16 by default; skipping it would hide secrets.
+                try:
+                    data = data.decode("utf-16").encode("utf-8")
+                except UnicodeError:
+                    skip(entry.path, "undecodable")
+                    continue
             if b"\0" in data:
                 skip(entry.path, "binary")
                 continue
@@ -274,9 +283,7 @@ def snapshot_from_git_dir(
             seen.add(entry.path.casefold())
             total += entry.size
             files.append(
-                SourceFile(
-                    path=entry.path, size=entry.size, sha256=hashlib.sha256(data).hexdigest()
-                )
+                SourceFile(path=entry.path, size=len(data), sha256=hashlib.sha256(data).hexdigest())
             )
     finally:
         reader.close()

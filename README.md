@@ -11,8 +11,9 @@ Design: [docs/SPEC-revised.md](docs/SPEC-revised.md)
 
 ## Status
 
-Build steps 1-2 of 9: scaffold, stage contracts, check registry, redaction, CI, and hardened
-ingest (public GitHub repos only). No vulnerability detection yet.
+Build steps 1-3 of 9: scaffold, stage contracts, check registry, redaction, CI, hardened
+ingest (public GitHub repos only) and inventory (import graph, route table, env references,
+replayed SQL migrations). No vulnerability detection yet.
 
 ## Develop
 
@@ -23,6 +24,7 @@ pip install -e ".[dev]"
 ruff check . ; ruff format --check . ; mypy ; pytest
 proofguard checks
 proofguard ingest https://github.com/<owner>/<repo>
+proofguard inventory https://github.com/<owner>/<repo>
 ```
 
 ## Layout
@@ -30,6 +32,7 @@ proofguard ingest https://github.com/<owner>/<repo>
 ```
 src/proofguard/
   ingest/      stage 1: hardened bare clone, vetted text files only, caps, skip log
+  inventory/   stage 2: tree-sitter facts and migration replay (heuristic, see below)
   models/      typed hand-offs between stages (snapshot, inventory, findings, report)
   registry/    checks.yaml: the closed vocabulary of checks, with fix text
   redact.py    secret redaction (raw secrets never reach reports, logs or prompts)
@@ -37,3 +40,10 @@ src/proofguard/
 tests/
 docs/SPEC-revised.md
 ```
+
+## Inventory limits
+
+The route facts are heuristics over source text, not proofs. Helper calls are followed two
+levels deep; ownership tracking recognises values derived from a known auth call; middleware and
+auth wrappers make `auth` read as `unknown`. SQL applied through the Supabase dashboard is
+invisible, and `DO` blocks that change security settings are reported as not analysed.

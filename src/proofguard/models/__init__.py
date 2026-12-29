@@ -24,6 +24,7 @@ from proofguard.models.inventory import (
     SqlModel,
     SqlPolicy,
     SqlTable,
+    SqlView,
 )
 from proofguard.models.snapshot import RepoSnapshot, SkippedFile, SourceFile
 
@@ -50,6 +51,7 @@ __all__ = [
     "SqlModel",
     "SqlPolicy",
     "SqlTable",
+    "SqlView",
     "StrictModel",
     "Verdict",
 ]

@@ -211,6 +211,13 @@ def test_binary_undecodable_and_oversized_files_are_logged(tmp_path: Path) -> No
     }
 
 
+def test_utf16_text_is_converted_not_skipped(tmp_path: Path) -> None:
+    result = extract(tmp_path, {".env": "KEY=abc\r\n".encode("utf-16")})
+    assert paths(result) == [".env"]
+    assert (result.root / ".env").read_bytes() == b"KEY=abc\r\n"
+    assert result.snapshot.files[0].size == 9
+
+
 def test_excluded_directories(tmp_path: Path) -> None:
     result = extract(
         tmp_path,

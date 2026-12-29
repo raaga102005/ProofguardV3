@@ -12,6 +12,11 @@ license = { text = "MIT" }
 dependencies = [
     "pydantic>=2.7,<3",
     "pyyaml>=6.0",
+    "tree-sitter>=0.25,<0.28",
+    "tree-sitter-typescript>=0.23,<0.24",
+    # BSD-licensed libpg_query bindings. Young project, so pinned exactly.
+    "postgast==0.5.0",
+    "protobuf>=5",
 ]
 
 [project.optional-dependencies]
@@ -44,6 +49,16 @@ python_version = "3.11"
 strict = true
 plugins = ["pydantic.mypy"]
 files = ["src"]
+
+[[tool.mypy.overrides]]
+module = ["google.protobuf.*"]
+ignore_missing_imports = true
+
+# postgast ships a generated stub that mypy cannot parse.
+[[tool.mypy.overrides]]
+module = ["postgast.pg_query_pb2"]
+follow_imports = "skip"
+follow_imports_for_stubs = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

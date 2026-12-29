@@ -11,23 +11,26 @@ from pydantic import Field
 
 from proofguard.models.common import StrictModel
 
-HttpMethod = Literal["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"]
+HttpMethod = Literal["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS", "ANY"]
 ClientKind = Literal["user_jwt", "service_role", "unknown", "none"]
 EnvBinding = Literal["server_only", "public_prefixed", "unknown"]
 Tri = Literal["yes", "no", "unknown"]
+PolicyCommand = Literal["all", "select", "insert", "update", "delete"]
 
 
 class ImportEdge(StrictModel):
     source: str
     target: str
-    dynamic: bool = False  # non-literal import(): reachability becomes uncertain
+    dynamic: bool = False  # literal import("..."), loaded lazily but still shipped
 
 
 class ImportGraph(StrictModel):
     edges: tuple[ImportEdge, ...] = ()
     client_entries: tuple[str, ...] = ()  # files marked "use client" (plus Pages Router pages)
     client_reachable: tuple[str, ...] = ()
-    reachability_uncertain: tuple[str, ...] = ()  # files reached only via dynamic imports
+    # Client files with a non-literal import(): what they pull in cannot be known.
+    reachability_uncertain: tuple[str, ...] = ()
+    server_only_in_client: tuple[str, ...] = ()  # "server-only" modules reachable from client
 
 
 class RouteFact(StrictModel):
@@ -36,6 +39,7 @@ class RouteFact(StrictModel):
     method: HttpMethod
     pattern: str
     handler_file: str
+    line: int = Field(default=1, ge=1)
     kind: Literal["api_route", "server_action", "page_api"]
     authenticates: Tri = "unknown"
     uses_request_id: Tri = "unknown"
@@ -58,9 +62,15 @@ class EnvRef(StrictModel):
 class SqlPolicy(StrictModel):
     table: str
     name: str
-    command: Literal["all", "select", "insert", "update", "delete"]
+    command: PolicyCommand
     using_true: bool = False
     check_true: bool = False
+    has_using: bool = False
+    has_check: bool = False
+    using_uses_auth: bool = False  # references auth.uid() or auth.jwt()
+    check_uses_auth: bool = False
+    permissive: bool = True
+    roles: tuple[str, ...] = ()
     source_file: str
 
 
@@ -68,6 +78,13 @@ class SqlTable(StrictModel):
     name: str
     rls_enabled: bool = False
     rls_forced: bool = False
+    columns: tuple[str, ...] = ()
+    source_file: str
+
+
+class SqlView(StrictModel):
+    name: str
+    security_invoker: bool = False
     source_file: str
 
 
@@ -78,6 +95,7 @@ class SqlModel(StrictModel):
     parse_errors: tuple[str, ...] = ()  # any entry makes RLS checks 'Not checked'
     tables: tuple[SqlTable, ...] = ()
     policies: tuple[SqlPolicy, ...] = ()
+    views: tuple[SqlView, ...] = ()
 
 
 class Inventory(StrictModel):
@@ -86,3 +104,5 @@ class Inventory(StrictModel):
     env_refs: tuple[EnvRef, ...] = ()
     tracked_files: tuple[str, ...] = ()  # output of `git ls-files`
     sql: SqlModel = SqlModel()
+    # Source files that were skipped or had syntax errors: facts may be missing.
+    parse_incomplete: tuple[str, ...] = ()

@@ -65,7 +65,7 @@ Each stage takes one Pydantic model and returns one. Stages share data only thro
 **Route table** (per route): method, URL pattern, handler file, calls an auth function, request-supplied ID source, DB touch, owner comparison, role check, and **which Supabase client the handler uses** (`user-JWT/anon` vs `service-role`). The last field decides whether RLS protects the route.
 
 **SQL model**
-- Parse with a real Postgres parser (`pglast`/libpg_query), not regex.
+- Parse with a real Postgres parser (libpg_query via `postgast`; `pglast` was rejected because it is GPL), not regex.
 - Replay `supabase/migrations/*.sql` in filename order. Track `ENABLE`/`FORCE ROW LEVEL SECURITY`, `CREATE/ALTER/DROP POLICY`, and view `security_invoker`.
 - No migrations present, or unparseable statements, means RLS checks are **Not checked** (reason recorded), never "RLS off".
 
