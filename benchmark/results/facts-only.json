@@ -2,7 +2,7 @@
   "date": "2026-12-29",
   "model": null,
   "effort": "high",
-  "prompts_sha256": "ecd6511388a0e32ea7ef5b32660a0c5877cdaa83c32028ffc9f5f643f2754bd6",
+  "prompts_sha256": "47c113c9e6a36bd724dc7ac73983649ce59201d727548dc8320de4eb5c3098c6",
   "outcomes": [
     {
       "case": "read-by-id/todos/vulnerable",
@@ -10,7 +10,8 @@
       "vulnerable": true,
       "run": 0,
       "condition": "facts-only",
-      "flagged": true
+      "flagged": true,
+      "split": "v0"
     },
     {
       "case": "read-by-id/todos/safe",
@@ -18,7 +19,8 @@
       "vulnerable": false,
       "run": 0,
       "condition": "facts-only",
-      "flagged": false
+      "flagged": false,
+      "split": "v0"
     },
     {
       "case": "read-by-id/invoices/vulnerable",
@@ -26,7 +28,8 @@
       "vulnerable": true,
       "run": 0,
       "condition": "facts-only",
-      "flagged": true
+      "flagged": true,
+      "split": "v0"
     },
     {
       "case": "read-by-id/invoices/safe",
@@ -34,7 +37,26 @@
       "vulnerable": false,
       "run": 0,
       "condition": "facts-only",
-      "flagged": false
+      "flagged": false,
+      "split": "v0"
+    },
+    {
+      "case": "read-by-id/projects/vulnerable",
+      "pattern": "read-by-id",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true,
+      "split": "v0"
+    },
+    {
+      "case": "read-by-id/projects/safe",
+      "pattern": "read-by-id",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false,
+      "split": "v0"
     },
     {
       "case": "update-by-id/todos/vulnerable",
@@ -42,7 +64,8 @@
       "vulnerable": true,
       "run": 0,
       "condition": "facts-only",
-      "flagged": true
+      "flagged": true,
+      "split": "v0"
     },
     {
       "case": "update-by-id/todos/safe",
@@ -50,7 +73,8 @@
       "vulnerable": false,
       "run": 0,
       "condition": "facts-only",
-      "flagged": false
+      "flagged": false,
+      "split": "v0"
     },
     {
       "case": "update-by-id/invoices/vulnerable",
@@ -58,7 +82,8 @@
       "vulnerable": true,
       "run": 0,
       "condition": "facts-only",
-      "flagged": true
+      "flagged": true,
+      "split": "v0"
     },
     {
       "case": "update-by-id/invoices/safe",
@@ -66,7 +91,26 @@
       "vulnerable": false,
       "run": 0,
       "condition": "facts-only",
-      "flagged": false
+      "flagged": false,
+      "split": "v0"
+    },
+    {
+      "case": "update-by-id/projects/vulnerable",
+      "pattern": "update-by-id",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true,
+      "split": "v0"
+    },
+    {
+      "case": "update-by-id/projects/safe",
+      "pattern": "update-by-id",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false,
+      "split": "v0"
     },
     {
       "case": "delete-by-id/todos/vulnerable",
@@ -74,7 +118,8 @@
       "vulnerable": true,
       "run": 0,
       "condition": "facts-only",
-      "flagged": true
+      "flagged": true,
+      "split": "v0"
     },
     {
       "case": "delete-by-id/todos/safe",
@@ -82,7 +127,8 @@
       "vulnerable": false,
       "run": 0,
       "condition": "facts-only",
-      "flagged": false
+      "flagged": false,
+      "split": "v0"
     },
     {
       "case": "delete-by-id/invoices/vulnerable",
@@ -90,7 +136,8 @@
       "vulnerable": true,
       "run": 0,
       "condition": "facts-only",
-      "flagged": true
+      "flagged": true,
+      "split": "v0"
     },
     {
       "case": "delete-by-id/invoices/safe",
@@ -98,7 +145,26 @@
       "vulnerable": false,
       "run": 0,
       "condition": "facts-only",
-      "flagged": false
+      "flagged": false,
+      "split": "v0"
+    },
+    {
+      "case": "delete-by-id/projects/vulnerable",
+      "pattern": "delete-by-id",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true,
+      "split": "v0"
+    },
+    {
+      "case": "delete-by-id/projects/safe",
+      "pattern": "delete-by-id",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false,
+      "split": "v0"
     },
     {
       "case": "id-from-query/todos/vulnerable",
@@ -106,7 +172,8 @@
       "vulnerable": true,
       "run": 0,
       "condition": "facts-only",
-      "flagged": true
+      "flagged": true,
+      "split": "v0"
     },
     {
       "case": "id-from-query/todos/safe",
@@ -114,7 +181,8 @@
       "vulnerable": false,
       "run": 0,
       "condition": "facts-only",
-      "flagged": false
+      "flagged": false,
+      "split": "v0"
     },
     {
       "case": "id-from-query/invoices/vulnerable",
@@ -122,7 +190,8 @@
       "vulnerable": true,
       "run": 0,
       "condition": "facts-only",
-      "flagged": true
+      "flagged": true,
+      "split": "v0"
     },
     {
       "case": "id-from-query/invoices/safe",
@@ -130,7 +199,26 @@
       "vulnerable": false,
       "run": 0,
       "condition": "facts-only",
-      "flagged": false
+      "flagged": false,
+      "split": "v0"
+    },
+    {
+      "case": "id-from-query/projects/vulnerable",
+      "pattern": "id-from-query",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true,
+      "split": "v0"
+    },
+    {
+      "case": "id-from-query/projects/safe",
+      "pattern": "id-from-query",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false,
+      "split": "v0"
     },
     {
       "case": "id-from-body/todos/vulnerable",
@@ -138,7 +226,8 @@
       "vulnerable": true,
       "run": 0,
       "condition": "facts-only",
-      "flagged": true
+      "flagged": true,
+      "split": "v0"
     },
     {
       "case": "id-from-body/todos/safe",
@@ -146,7 +235,8 @@
       "vulnerable": false,
       "run": 0,
       "condition": "facts-only",
-      "flagged": false
+      "flagged": false,
+      "split": "v0"
     },
     {
       "case": "id-from-body/invoices/vulnerable",
@@ -154,7 +244,8 @@
       "vulnerable": true,
       "run": 0,
       "condition": "facts-only",
-      "flagged": true
+      "flagged": true,
+      "split": "v0"
     },
     {
       "case": "id-from-body/invoices/safe",
@@ -162,7 +253,26 @@
       "vulnerable": false,
       "run": 0,
       "condition": "facts-only",
-      "flagged": false
+      "flagged": false,
+      "split": "v0"
+    },
+    {
+      "case": "id-from-body/projects/vulnerable",
+      "pattern": "id-from-body",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true,
+      "split": "v0"
+    },
+    {
+      "case": "id-from-body/projects/safe",
+      "pattern": "id-from-body",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false,
+      "split": "v0"
     },
     {
       "case": "owner-from-request/todos/vulnerable",
@@ -170,7 +280,8 @@
       "vulnerable": true,
       "run": 0,
       "condition": "facts-only",
-      "flagged": true
+      "flagged": true,
+      "split": "v0"
     },
     {
       "case": "owner-from-request/todos/safe",
@@ -178,7 +289,8 @@
       "vulnerable": false,
       "run": 0,
       "condition": "facts-only",
-      "flagged": false
+      "flagged": false,
+      "split": "v0"
     },
     {
       "case": "owner-from-request/invoices/vulnerable",
@@ -186,7 +298,8 @@
       "vulnerable": true,
       "run": 0,
       "condition": "facts-only",
-      "flagged": true
+      "flagged": true,
+      "split": "v0"
     },
     {
       "case": "owner-from-request/invoices/safe",
@@ -194,7 +307,26 @@
       "vulnerable": false,
       "run": 0,
       "condition": "facts-only",
-      "flagged": false
+      "flagged": false,
+      "split": "v0"
+    },
+    {
+      "case": "owner-from-request/projects/vulnerable",
+      "pattern": "owner-from-request",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true,
+      "split": "v0"
+    },
+    {
+      "case": "owner-from-request/projects/safe",
+      "pattern": "owner-from-request",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false,
+      "split": "v0"
     },
     {
       "case": "compare-after-fetch/todos/vulnerable",
@@ -202,7 +334,8 @@
       "vulnerable": true,
       "run": 0,
       "condition": "facts-only",
-      "flagged": true
+      "flagged": true,
+      "split": "v0"
     },
     {
       "case": "compare-after-fetch/todos/safe",
@@ -210,7 +343,8 @@
       "vulnerable": false,
       "run": 0,
       "condition": "facts-only",
-      "flagged": false
+      "flagged": false,
+      "split": "v0"
     },
     {
       "case": "compare-after-fetch/invoices/vulnerable",
@@ -218,7 +352,8 @@
       "vulnerable": true,
       "run": 0,
       "condition": "facts-only",
-      "flagged": true
+      "flagged": true,
+      "split": "v0"
     },
     {
       "case": "compare-after-fetch/invoices/safe",
@@ -226,7 +361,26 @@
       "vulnerable": false,
       "run": 0,
       "condition": "facts-only",
-      "flagged": false
+      "flagged": false,
+      "split": "v0"
+    },
+    {
+      "case": "compare-after-fetch/projects/vulnerable",
+      "pattern": "compare-after-fetch",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true,
+      "split": "v0"
+    },
+    {
+      "case": "compare-after-fetch/projects/safe",
+      "pattern": "compare-after-fetch",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false,
+      "split": "v0"
     },
     {
       "case": "check-in-helper/todos/vulnerable",
@@ -234,7 +388,8 @@
       "vulnerable": true,
       "run": 0,
       "condition": "facts-only",
-      "flagged": true
+      "flagged": true,
+      "split": "v0"
     },
     {
       "case": "check-in-helper/todos/safe",
@@ -242,7 +397,8 @@
       "vulnerable": false,
       "run": 0,
       "condition": "facts-only",
-      "flagged": false
+      "flagged": false,
+      "split": "v0"
     },
     {
       "case": "check-in-helper/invoices/vulnerable",
@@ -250,7 +406,8 @@
       "vulnerable": true,
       "run": 0,
       "condition": "facts-only",
-      "flagged": true
+      "flagged": true,
+      "split": "v0"
     },
     {
       "case": "check-in-helper/invoices/safe",
@@ -258,7 +415,26 @@
       "vulnerable": false,
       "run": 0,
       "condition": "facts-only",
-      "flagged": false
+      "flagged": false,
+      "split": "v0"
+    },
+    {
+      "case": "check-in-helper/projects/vulnerable",
+      "pattern": "check-in-helper",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true,
+      "split": "v0"
+    },
+    {
+      "case": "check-in-helper/projects/safe",
+      "pattern": "check-in-helper",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false,
+      "split": "v0"
     },
     {
       "case": "assert-helper/todos/vulnerable",
@@ -266,7 +442,8 @@
       "vulnerable": true,
       "run": 0,
       "condition": "facts-only",
-      "flagged": true
+      "flagged": true,
+      "split": "v0"
     },
     {
       "case": "assert-helper/todos/safe",
@@ -274,7 +451,8 @@
       "vulnerable": false,
       "run": 0,
       "condition": "facts-only",
-      "flagged": false
+      "flagged": false,
+      "split": "v0"
     },
     {
       "case": "assert-helper/invoices/vulnerable",
@@ -282,7 +460,8 @@
       "vulnerable": true,
       "run": 0,
       "condition": "facts-only",
-      "flagged": true
+      "flagged": true,
+      "split": "v0"
     },
     {
       "case": "assert-helper/invoices/safe",
@@ -290,7 +469,26 @@
       "vulnerable": false,
       "run": 0,
       "condition": "facts-only",
-      "flagged": false
+      "flagged": false,
+      "split": "v0"
+    },
+    {
+      "case": "assert-helper/projects/vulnerable",
+      "pattern": "assert-helper",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true,
+      "split": "v0"
+    },
+    {
+      "case": "assert-helper/projects/safe",
+      "pattern": "assert-helper",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false,
+      "split": "v0"
     },
     {
       "case": "team-membership/todos/vulnerable",
@@ -298,7 +496,8 @@
       "vulnerable": true,
       "run": 0,
       "condition": "facts-only",
-      "flagged": true
+      "flagged": true,
+      "split": "v0"
     },
     {
       "case": "team-membership/todos/safe",
@@ -306,7 +505,8 @@
       "vulnerable": false,
       "run": 0,
       "condition": "facts-only",
-      "flagged": false
+      "flagged": false,
+      "split": "v0"
     },
     {
       "case": "team-membership/invoices/vulnerable",
@@ -314,7 +514,8 @@
       "vulnerable": true,
       "run": 0,
       "condition": "facts-only",
-      "flagged": true
+      "flagged": true,
+      "split": "v0"
     },
     {
       "case": "team-membership/invoices/safe",
@@ -322,7 +523,26 @@
       "vulnerable": false,
       "run": 0,
       "condition": "facts-only",
-      "flagged": false
+      "flagged": false,
+      "split": "v0"
+    },
+    {
+      "case": "team-membership/projects/vulnerable",
+      "pattern": "team-membership",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true,
+      "split": "v0"
+    },
+    {
+      "case": "team-membership/projects/safe",
+      "pattern": "team-membership",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false,
+      "split": "v0"
     },
     {
       "case": "rls-policy/todos/vulnerable",
@@ -330,7 +550,8 @@
       "vulnerable": true,
       "run": 0,
       "condition": "facts-only",
-      "flagged": true
+      "flagged": true,
+      "split": "v0"
     },
     {
       "case": "rls-policy/todos/safe",
@@ -338,7 +559,8 @@
       "vulnerable": false,
       "run": 0,
       "condition": "facts-only",
-      "flagged": false
+      "flagged": false,
+      "split": "v0"
     },
     {
       "case": "rls-policy/invoices/vulnerable",
@@ -346,7 +568,8 @@
       "vulnerable": true,
       "run": 0,
       "condition": "facts-only",
-      "flagged": true
+      "flagged": true,
+      "split": "v0"
     },
     {
       "case": "rls-policy/invoices/safe",
@@ -354,7 +577,26 @@
       "vulnerable": false,
       "run": 0,
       "condition": "facts-only",
-      "flagged": false
+      "flagged": false,
+      "split": "v0"
+    },
+    {
+      "case": "rls-policy/projects/vulnerable",
+      "pattern": "rls-policy",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true,
+      "split": "v0"
+    },
+    {
+      "case": "rls-policy/projects/safe",
+      "pattern": "rls-policy",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false,
+      "split": "v0"
     },
     {
       "case": "service-role-bypass/todos/vulnerable",
@@ -362,7 +604,8 @@
       "vulnerable": true,
       "run": 0,
       "condition": "facts-only",
-      "flagged": true
+      "flagged": true,
+      "split": "v0"
     },
     {
       "case": "service-role-bypass/todos/safe",
@@ -370,7 +613,8 @@
       "vulnerable": false,
       "run": 0,
       "condition": "facts-only",
-      "flagged": false
+      "flagged": false,
+      "split": "v0"
     },
     {
       "case": "service-role-bypass/invoices/vulnerable",
@@ -378,7 +622,8 @@
       "vulnerable": true,
       "run": 0,
       "condition": "facts-only",
-      "flagged": true
+      "flagged": true,
+      "split": "v0"
     },
     {
       "case": "service-role-bypass/invoices/safe",
@@ -386,7 +631,26 @@
       "vulnerable": false,
       "run": 0,
       "condition": "facts-only",
-      "flagged": false
+      "flagged": false,
+      "split": "v0"
+    },
+    {
+      "case": "service-role-bypass/projects/vulnerable",
+      "pattern": "service-role-bypass",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true,
+      "split": "v0"
+    },
+    {
+      "case": "service-role-bypass/projects/safe",
+      "pattern": "service-role-bypass",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false,
+      "split": "v0"
     },
     {
       "case": "server-action/todos/vulnerable",
@@ -394,7 +658,8 @@
       "vulnerable": true,
       "run": 0,
       "condition": "facts-only",
-      "flagged": true
+      "flagged": true,
+      "split": "v0"
     },
     {
       "case": "server-action/todos/safe",
@@ -402,7 +667,8 @@
       "vulnerable": false,
       "run": 0,
       "condition": "facts-only",
-      "flagged": false
+      "flagged": false,
+      "split": "v0"
     },
     {
       "case": "server-action/invoices/vulnerable",
@@ -410,7 +676,8 @@
       "vulnerable": true,
       "run": 0,
       "condition": "facts-only",
-      "flagged": true
+      "flagged": true,
+      "split": "v0"
     },
     {
       "case": "server-action/invoices/safe",
@@ -418,7 +685,26 @@
       "vulnerable": false,
       "run": 0,
       "condition": "facts-only",
-      "flagged": false
+      "flagged": false,
+      "split": "v0"
+    },
+    {
+      "case": "server-action/projects/vulnerable",
+      "pattern": "server-action",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true,
+      "split": "v0"
+    },
+    {
+      "case": "server-action/projects/safe",
+      "pattern": "server-action",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false,
+      "split": "v0"
     },
     {
       "case": "admin-only/todos/vulnerable",
@@ -426,7 +712,8 @@
       "vulnerable": true,
       "run": 0,
       "condition": "facts-only",
-      "flagged": true
+      "flagged": true,
+      "split": "v0"
     },
     {
       "case": "admin-only/todos/safe",
@@ -434,7 +721,8 @@
       "vulnerable": false,
       "run": 0,
       "condition": "facts-only",
-      "flagged": true
+      "flagged": true,
+      "split": "v0"
     },
     {
       "case": "admin-only/invoices/vulnerable",
@@ -442,7 +730,8 @@
       "vulnerable": true,
       "run": 0,
       "condition": "facts-only",
-      "flagged": true
+      "flagged": true,
+      "split": "v0"
     },
     {
       "case": "admin-only/invoices/safe",
@@ -450,7 +739,26 @@
       "vulnerable": false,
       "run": 0,
       "condition": "facts-only",
-      "flagged": true
+      "flagged": true,
+      "split": "v0"
+    },
+    {
+      "case": "admin-only/projects/vulnerable",
+      "pattern": "admin-only",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true,
+      "split": "v0"
+    },
+    {
+      "case": "admin-only/projects/safe",
+      "pattern": "admin-only",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true,
+      "split": "v0"
     },
     {
       "case": "check-after-write/todos/vulnerable",
@@ -458,7 +766,8 @@
       "vulnerable": true,
       "run": 0,
       "condition": "facts-only",
-      "flagged": true
+      "flagged": true,
+      "split": "v0"
     },
     {
       "case": "check-after-write/todos/safe",
@@ -466,7 +775,8 @@
       "vulnerable": false,
       "run": 0,
       "condition": "facts-only",
-      "flagged": false
+      "flagged": false,
+      "split": "v0"
     },
     {
       "case": "check-after-write/invoices/vulnerable",
@@ -474,7 +784,8 @@
       "vulnerable": true,
       "run": 0,
       "condition": "facts-only",
-      "flagged": true
+      "flagged": true,
+      "split": "v0"
     },
     {
       "case": "check-after-write/invoices/safe",
@@ -482,7 +793,566 @@
       "vulnerable": false,
       "run": 0,
       "condition": "facts-only",
-      "flagged": false
+      "flagged": false,
+      "split": "v0"
+    },
+    {
+      "case": "check-after-write/projects/vulnerable",
+      "pattern": "check-after-write",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true,
+      "split": "v0"
+    },
+    {
+      "case": "check-after-write/projects/safe",
+      "pattern": "check-after-write",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false,
+      "split": "v0"
+    },
+    {
+      "case": "pages-api/todos/vulnerable",
+      "pattern": "pages-api",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true,
+      "split": "new"
+    },
+    {
+      "case": "pages-api/todos/safe",
+      "pattern": "pages-api",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false,
+      "split": "new"
+    },
+    {
+      "case": "pages-api/invoices/vulnerable",
+      "pattern": "pages-api",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true,
+      "split": "new"
+    },
+    {
+      "case": "pages-api/invoices/safe",
+      "pattern": "pages-api",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false,
+      "split": "new"
+    },
+    {
+      "case": "pages-api/projects/vulnerable",
+      "pattern": "pages-api",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true,
+      "split": "new"
+    },
+    {
+      "case": "pages-api/projects/safe",
+      "pattern": "pages-api",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false,
+      "split": "new"
+    },
+    {
+      "case": "prisma/todos/vulnerable",
+      "pattern": "prisma",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true,
+      "split": "new"
+    },
+    {
+      "case": "prisma/todos/safe",
+      "pattern": "prisma",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false,
+      "split": "new"
+    },
+    {
+      "case": "prisma/invoices/vulnerable",
+      "pattern": "prisma",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true,
+      "split": "new"
+    },
+    {
+      "case": "prisma/invoices/safe",
+      "pattern": "prisma",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false,
+      "split": "new"
+    },
+    {
+      "case": "prisma/projects/vulnerable",
+      "pattern": "prisma",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true,
+      "split": "new"
+    },
+    {
+      "case": "prisma/projects/safe",
+      "pattern": "prisma",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false,
+      "split": "new"
+    },
+    {
+      "case": "child-of-parent/todos/vulnerable",
+      "pattern": "child-of-parent",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true,
+      "split": "new"
+    },
+    {
+      "case": "child-of-parent/todos/safe",
+      "pattern": "child-of-parent",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false,
+      "split": "new"
+    },
+    {
+      "case": "child-of-parent/invoices/vulnerable",
+      "pattern": "child-of-parent",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true,
+      "split": "new"
+    },
+    {
+      "case": "child-of-parent/invoices/safe",
+      "pattern": "child-of-parent",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false,
+      "split": "new"
+    },
+    {
+      "case": "child-of-parent/projects/vulnerable",
+      "pattern": "child-of-parent",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true,
+      "split": "new"
+    },
+    {
+      "case": "child-of-parent/projects/safe",
+      "pattern": "child-of-parent",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false,
+      "split": "new"
+    },
+    {
+      "case": "list-by-team/todos/vulnerable",
+      "pattern": "list-by-team",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true,
+      "split": "new"
+    },
+    {
+      "case": "list-by-team/todos/safe",
+      "pattern": "list-by-team",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false,
+      "split": "new"
+    },
+    {
+      "case": "list-by-team/invoices/vulnerable",
+      "pattern": "list-by-team",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true,
+      "split": "new"
+    },
+    {
+      "case": "list-by-team/invoices/safe",
+      "pattern": "list-by-team",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false,
+      "split": "new"
+    },
+    {
+      "case": "list-by-team/projects/vulnerable",
+      "pattern": "list-by-team",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true,
+      "split": "new"
+    },
+    {
+      "case": "list-by-team/projects/safe",
+      "pattern": "list-by-team",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false,
+      "split": "new"
+    },
+    {
+      "case": "unsigned-webhook/todos/vulnerable",
+      "pattern": "unsigned-webhook",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true,
+      "split": "new"
+    },
+    {
+      "case": "unsigned-webhook/todos/safe",
+      "pattern": "unsigned-webhook",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true,
+      "split": "new"
+    },
+    {
+      "case": "unsigned-webhook/invoices/vulnerable",
+      "pattern": "unsigned-webhook",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true,
+      "split": "new"
+    },
+    {
+      "case": "unsigned-webhook/invoices/safe",
+      "pattern": "unsigned-webhook",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true,
+      "split": "new"
+    },
+    {
+      "case": "unsigned-webhook/projects/vulnerable",
+      "pattern": "unsigned-webhook",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true,
+      "split": "new"
+    },
+    {
+      "case": "unsigned-webhook/projects/safe",
+      "pattern": "unsigned-webhook",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true,
+      "split": "new"
+    },
+    {
+      "case": "optional-check/todos/vulnerable",
+      "pattern": "optional-check",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false,
+      "split": "new"
+    },
+    {
+      "case": "optional-check/todos/safe",
+      "pattern": "optional-check",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false,
+      "split": "new"
+    },
+    {
+      "case": "optional-check/invoices/vulnerable",
+      "pattern": "optional-check",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false,
+      "split": "new"
+    },
+    {
+      "case": "optional-check/invoices/safe",
+      "pattern": "optional-check",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false,
+      "split": "new"
+    },
+    {
+      "case": "optional-check/projects/vulnerable",
+      "pattern": "optional-check",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false,
+      "split": "new"
+    },
+    {
+      "case": "optional-check/projects/safe",
+      "pattern": "optional-check",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false,
+      "split": "new"
+    },
+    {
+      "case": "ignored-check/todos/vulnerable",
+      "pattern": "ignored-check",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false,
+      "split": "new"
+    },
+    {
+      "case": "ignored-check/todos/safe",
+      "pattern": "ignored-check",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false,
+      "split": "new"
+    },
+    {
+      "case": "ignored-check/invoices/vulnerable",
+      "pattern": "ignored-check",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false,
+      "split": "new"
+    },
+    {
+      "case": "ignored-check/invoices/safe",
+      "pattern": "ignored-check",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false,
+      "split": "new"
+    },
+    {
+      "case": "ignored-check/projects/vulnerable",
+      "pattern": "ignored-check",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false,
+      "split": "new"
+    },
+    {
+      "case": "ignored-check/projects/safe",
+      "pattern": "ignored-check",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false,
+      "split": "new"
+    },
+    {
+      "case": "auth-wrapper/todos/vulnerable",
+      "pattern": "auth-wrapper",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true,
+      "split": "new"
+    },
+    {
+      "case": "auth-wrapper/todos/safe",
+      "pattern": "auth-wrapper",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true,
+      "split": "new"
+    },
+    {
+      "case": "auth-wrapper/invoices/vulnerable",
+      "pattern": "auth-wrapper",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true,
+      "split": "new"
+    },
+    {
+      "case": "auth-wrapper/invoices/safe",
+      "pattern": "auth-wrapper",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true,
+      "split": "new"
+    },
+    {
+      "case": "auth-wrapper/projects/vulnerable",
+      "pattern": "auth-wrapper",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true,
+      "split": "new"
+    },
+    {
+      "case": "auth-wrapper/projects/safe",
+      "pattern": "auth-wrapper",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true,
+      "split": "new"
+    },
+    {
+      "case": "arrow-export/todos/vulnerable",
+      "pattern": "arrow-export",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true,
+      "split": "new"
+    },
+    {
+      "case": "arrow-export/todos/safe",
+      "pattern": "arrow-export",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false,
+      "split": "new"
+    },
+    {
+      "case": "arrow-export/invoices/vulnerable",
+      "pattern": "arrow-export",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true,
+      "split": "new"
+    },
+    {
+      "case": "arrow-export/invoices/safe",
+      "pattern": "arrow-export",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false,
+      "split": "new"
+    },
+    {
+      "case": "arrow-export/projects/vulnerable",
+      "pattern": "arrow-export",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true,
+      "split": "new"
+    },
+    {
+      "case": "arrow-export/projects/safe",
+      "pattern": "arrow-export",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false,
+      "split": "new"
+    },
+    {
+      "case": "comment-decoy/todos/vulnerable",
+      "pattern": "comment-decoy",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true,
+      "split": "new"
+    },
+    {
+      "case": "comment-decoy/todos/safe",
+      "pattern": "comment-decoy",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false,
+      "split": "new"
+    },
+    {
+      "case": "comment-decoy/invoices/vulnerable",
+      "pattern": "comment-decoy",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true,
+      "split": "new"
+    },
+    {
+      "case": "comment-decoy/invoices/safe",
+      "pattern": "comment-decoy",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false,
+      "split": "new"
+    },
+    {
+      "case": "comment-decoy/projects/vulnerable",
+      "pattern": "comment-decoy",
+      "vulnerable": true,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": true,
+      "split": "new"
+    },
+    {
+      "case": "comment-decoy/projects/safe",
+      "pattern": "comment-decoy",
+      "vulnerable": false,
+      "run": 0,
+      "condition": "facts-only",
+      "flagged": false,
+      "split": "new"
     }
   ]
 }

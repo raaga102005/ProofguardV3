@@ -11,7 +11,7 @@ Design: [docs/SPEC-revised.md](docs/SPEC-revised.md)
 
 ## Status
 
-Build steps 1-7 of 9 (the deterministic tool is usable): scaffold, stage contracts, check registry, redaction, CI, hardened
+Build steps 1-8 of 9 (the deterministic tool is usable): scaffold, stage contracts, check registry, redaction, CI, hardened
 ingest (public GitHub repos only) and inventory (import graph, route table, env references,
 replayed SQL migrations), and the first deterministic detectors: ENV-001, ENV-002, GIT-001,
 RLS-001 and RLS-002, and a report with a verdict. Other registry checks are reported as
@@ -74,29 +74,42 @@ finding only if its quote is really at the cited place, and is reported at mediu
 tries to disprove the claim; it can drop it only by pointing at real protection. At most 25 routes per scan. Data fetched inside page components is
 not covered, only API routes and server actions.
 
-## Benchmark v0
+## Benchmark v1
 
-30 minimal pairs (15 ownership patterns, two record types each), one vulnerable and one safe.
+150 cases: 25 ownership patterns, each written for three record types, one vulnerable and one
+safe. The first 15 patterns (90 cases) are the ones the fact gate was tuned on; the other 10
+(60 cases) had not been run when the gate was last changed.
 
 ```
 python -m proofguard.bench.run                 # fact gate alone, free
 python -m proofguard.bench.run --model --yes   # all conditions with Claude, costs money
 ```
 
-| Condition | Recall (95%) | False alarms (95%) |
-|---|---|---|
-| Fact gate alone, no model | 100% | 7% (0-20%) |
-| Model conditions | not run yet | not run yet |
+| Fact gate alone, no model | Recall (95%) | False alarms (95%) | Precision if 5% of routes are flawed |
+|---|---|---|---|
+| Tuned-on patterns | 100% | 7% (0-20%) | 44% |
+| New patterns | 80% (50-100%) | 20% (0-50%) | 17% |
+| All | 92% (80-100%) | 12% (0-24%) | 29% |
 
-Intervals are bootstrapped over patterns. **Read this with care:** the cases and the detector
-have the same author (an AI model), so they share blind spots, and this is not evidence of
-accuracy on real applications. Because the gate already filters most safe cases, the pairs
-also say little about the model's own false alarms.
-The first run scored 93% recall: an ownership check running after a write made the gate skip
-the route. That was fixed using this benchmark, so the 100% is a regression check, not a
-measurement. Ownership checks done inside a helper before a write are not credited, which
-sends some safe routes to the model. Not included: third
-party baselines (Gitleaks, Semgrep), significance tests, cases from other generators.
+The model conditions (bundled or tool-reading context, with and without gates, and a
+whole-file baseline) have **not been run**.
+
+Intervals are bootstrapped over patterns, so they are wide: three record types do not make a
+pattern three independent observations. Cases and detector have the same author (an AI model),
+so even the new patterns are not independent evidence, and none of this measures real
+applications. Not done from the plan: apps from three different generators, a second labeller,
+third-party baselines (Gitleaks, Semgrep), a real-world false-positive set.
+
+**Known gate misses:** a check that only runs for some requests, and a comparison whose result
+is ignored, both make the gate skip the route. **Known false alarms:** administrator checks,
+verified webhooks and auth wrappers are sent to the model although the facts alone cannot
+clear them.
+
+## Repo tools over MCP
+
+`python -m proofguard.llm.mcp_tools https://github.com/<owner>/<repo>` (needs the `mcp` extra)
+serves `read_file`, `list_routes` and `search` over stdio, with the same confinement,
+redaction and call limits the scanner uses. What it returns is untrusted repository content.
 
 ## Inventory limits
 

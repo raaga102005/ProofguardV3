@@ -1,9 +1,11 @@
-"""Run benchmark v0.
+"""Run benchmark v1.
 
     python -m proofguard.bench.run                 # no model: the fact gate alone, free
     python -m proofguard.bench.run --model --yes   # with Claude: costs money
 
-One model run gives every gate condition, because each gate is applied to the same answers.
+Conditions: A = bundled context, no gates ("claim"); B = bundled with gates ("anchor+confirm");
+C and D = the same two with the model reading files through tools, served over MCP. Every gate
+condition is scored from the same answers, so comparisons between them are paired.
 """
 
 from __future__ import annotations
@@ -23,8 +25,9 @@ from proofguard.bench.cases import Case, cases
 from proofguard.ingest import IngestResult
 from proofguard.inventory import build_inventory, load_texts
 from proofguard.llm.client import MODEL, ClaudeJudge, Judge, JudgeError, Verdict
-from proofguard.llm.idor import CONFIRM_SYSTEM, SYSTEM, gate, review_route
-from proofguard.llm.tools import InProcessTools
+from proofguard.llm.idor import CONFIRM_SYSTEM, SYSTEM, TOOL_NOTE, gate, review_route
+from proofguard.llm.mcp_tools import McpRepoTools, build_server
+from proofguard.llm.tools import InProcessTools, RepoTools
 from proofguard.models import RepoSnapshot, SourceFile
 
 WHOLE_FILE_SYSTEM = """You are a security reviewer. The user message holds every file of a small
@@ -42,6 +45,7 @@ class Outcome:
     run: int
     condition: str
     flagged: bool | None  # None: no usable answer
+    split: str = "v0"
 
 
 def prepare(case: Case, root: Path) -> IngestResult:
@@ -78,27 +82,33 @@ def evaluate(case: Case, run: int, judge: Judge | None) -> list[Outcome]:
     eligible = [r for r in inventory.routes if gate(r, inventory) is None]
 
     def outcome(condition: str, flagged: bool | None) -> Outcome:
-        return Outcome(case.name, case.pattern, case.vulnerable, run, condition, flagged)
+        return Outcome(
+            case.name, case.pattern, case.vulnerable, run, condition, flagged, case.split
+        )
 
     results = [outcome("facts-only", bool(eligible))]
     if judge is None:
         return results
 
-    gated: dict[str, bool | None] = {"claim": False, "anchor": False, "anchor+confirm": False}
-    try:
-        for route in eligible:
-            tools = InProcessTools(inventory, texts)
-            review = review_route(route, inventory, tools, texts, judge)
-            claimed = review.verdict.verdict == "issue"
-            anchored = claimed and review.line is not None
-            gated["claim"] = gated["claim"] or claimed
-            gated["anchor"] = gated["anchor"] or anchored
-            gated["anchor+confirm"] = gated["anchor+confirm"] or (anchored and not review.refuted)
-    except JudgeError as exc:
-        if exc.fatal:
-            raise
-        gated = dict.fromkeys(gated)
-    results += [outcome(name, flagged) for name, flagged in gated.items()]
+    for agentic, prefix in ((False, "bundled"), (True, "tools")):
+        gated: dict[str, bool | None] = dict.fromkeys(("claim", "anchor", "anchor+confirm"), False)
+        try:
+            for route in eligible:
+                tools: RepoTools = InProcessTools(inventory, texts)
+                if agentic:
+                    tools = McpRepoTools(build_server(tools))
+                review = review_route(route, inventory, tools, texts, judge, agentic=agentic)
+                claimed = review.verdict.verdict == "issue"
+                anchored = claimed and review.line is not None
+                gated["claim"] = gated["claim"] or claimed
+                gated["anchor"] = gated["anchor"] or anchored
+                survived = anchored and not review.refuted
+                gated["anchor+confirm"] = gated["anchor+confirm"] or survived
+        except JudgeError as exc:
+            if exc.fatal:
+                raise
+            gated = dict.fromkeys(gated)
+        results += [outcome(f"{prefix}:{name}", flagged) for name, flagged in gated.items()]
     try:
         results.append(outcome("whole-file-baseline", _whole_file(judge, texts)))
     except JudgeError as exc:
@@ -129,20 +139,75 @@ def _share(items: Iterable[Outcome]) -> float:
     return sum(map(bool, flags)) / len(flags) if flags else 0.0
 
 
+PREVALENCE = 0.05  # assumed share of real routes that are vulnerable, for the PPV column
+
+
+def precision_at(recall: float, false_alarms: float, prevalence: float = PREVALENCE) -> float:
+    """What share of reports would be real if flaws were as rare as `prevalence`."""
+    true = recall * prevalence
+    total = true + false_alarms * (1 - prevalence)
+    return true / total if total else 0.0
+
+
+def paired_difference(outcomes: list[Outcome], first: str, second: str) -> str:
+    """Accuracy of `second` minus `first` on the same cases and runs, bootstrapped by pattern."""
+
+    def index(condition: str) -> dict[tuple[str, int], Outcome]:
+        return {
+            (o.case, o.run): o
+            for o in outcomes
+            if o.condition == condition and o.flagged is not None
+        }
+
+    before, after = index(first), index(second)
+    deltas = [after[key] for key in before if key in after]
+    if not deltas:
+        return f"{second} vs {first}: no paired answers"
+
+    def delta(rows: list[Outcome]) -> float:
+        total = sum(
+            (row.flagged == row.vulnerable) - (before[row.case, row.run].flagged == row.vulnerable)
+            for row in rows
+        )
+        return total / len(rows)
+
+    low, high = clustered_interval(deltas, delta)
+    return f"{second} vs {first}: accuracy {delta(deltas):+.1%} ({low:+.1%} to {high:+.1%})"
+
+
 def summarise(outcomes: list[Outcome]) -> str:
-    lines = [
-        "condition             recall  (95% by pattern)   false alarms  (95% by pattern)  errors"
-    ]
+    lines = [f"{'condition':<24}{'recall (95%)':<20}{'false alarms (95%)':<22}{'PPV@5%':<8}errors"]
     for condition in dict.fromkeys(o.condition for o in outcomes):
         rows = [o for o in outcomes if o.condition == condition]
         usable = [o for o in rows if o.flagged is not None]
-        cells = []
+        cells, shares = [], []
         for vulnerable in (True, False):
             side = [o for o in usable if o.vulnerable is vulnerable]
             low, high = clustered_interval(side, _share) if side else (0.0, 1.0)
-            cells.append(f"{_share(side):>5.0%}  ({low:.0%}-{high:.0%})".ljust(22))
-        lines.append(f"{condition:<22}{cells[0]}{cells[1]}{len(rows) - len(usable)}")
+            shares.append(_share(side))
+            cells.append(f"{_share(side):.0%} ({low:.0%}-{high:.0%})")
+        lines.append(
+            f"{condition:<24}{cells[0]:<20}{cells[1]:<22}"
+            f"{precision_at(*shares):<8.0%}{len(rows) - len(usable)}"
+        )
     return "\n".join(lines)
+
+
+def report(outcomes: list[Outcome]) -> str:
+    parts = []
+    for split, title in (("v0", "v0 patterns (gate tuned on these)"), ("new", "new patterns")):
+        rows = [o for o in outcomes if o.split == split]
+        if rows:
+            parts.append(f"{title}: {len({o.case for o in rows})} cases\n{summarise(rows)}")
+    if len({o.split for o in outcomes}) > 1:
+        parts.append(f"all cases\n{summarise(outcomes)}")
+    names = {o.condition for o in outcomes}
+    pairs = [
+        ("bundled:claim", "bundled:anchor+confirm"),  # A vs B: do the gates help?
+        ("bundled:anchor+confirm", "tools:anchor+confirm"),  # B vs D: do the tools help?
+    ]
+    parts += [paired_difference(outcomes, a, b) for a, b in pairs if {a, b} <= names]
+    return "\n\n".join(parts)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -154,7 +219,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     all_cases = cases()
     if args.model and not args.yes:
-        calls = 3 * len(all_cases) * args.runs
+        calls = 8 * len(all_cases) * args.runs  # tool conditions take several turns
         print(f"--model makes up to {calls} calls to {MODEL}, very roughly ${calls * 0.05:.0f}.")
         print("Run again with --yes to proceed.")
         return 2
@@ -170,7 +235,7 @@ def main(argv: list[str] | None = None) -> int:
     except JudgeError as exc:
         print(f"benchmark stopped: {exc}", file=sys.stderr)
         return 2
-    print(summarise(outcomes))
+    print(report(outcomes))
     if judge is not None:
         print(f"calls {judge.usage.calls}, estimated ${judge.usage.estimated_usd:.2f}")
     if args.output:
@@ -179,7 +244,7 @@ def main(argv: list[str] | None = None) -> int:
             "model": MODEL if args.model else None,
             "effort": "high",
             "prompts_sha256": hashlib.sha256(
-                (SYSTEM + CONFIRM_SYSTEM + WHOLE_FILE_SYSTEM).encode()
+                (SYSTEM + TOOL_NOTE + CONFIRM_SYSTEM + WHOLE_FILE_SYSTEM).encode()
             ).hexdigest(),
             "outcomes": [asdict(o) for o in outcomes],
         }

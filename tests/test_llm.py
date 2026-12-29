@@ -13,7 +13,7 @@ import pytest
 from proofguard.ingest import IngestResult
 from proofguard.llm import ClaudeJudge, JudgeError, LlmResult, Usage, Verdict, detect_idor
 from proofguard.llm.client import AnswerT, Refutation
-from proofguard.llm.tools import InProcessTools, ToolLimitError
+from proofguard.llm.tools import InProcessTools, RepoTools, ToolLimitError
 from proofguard.models import RepoSnapshot
 from proofguard.registry import load_registry
 from proofguard.report import render
@@ -68,6 +68,12 @@ class FakeJudge:
             raise reply
         assert isinstance(reply, answer)
         return reply
+
+    def investigate(
+        self, system: str, prompt: str, answer: type[AnswerT], tools: RepoTools
+    ) -> tuple[AnswerT, dict[str, str]]:
+        read = {path: tools.read_file(path) for path, _ in tools.search('.from("')}
+        return self.ask(system, prompt, answer), read
 
 
 def project(body: str = VULNERABLE, **extra: str) -> dict[str, str]:

@@ -7,17 +7,27 @@ from pathlib import Path
 import pytest
 
 from proofguard.bench.cases import cases
-from proofguard.bench.run import Outcome, clustered_interval, evaluate, main, prepare, summarise
+from proofguard.bench.run import (
+    Outcome,
+    clustered_interval,
+    evaluate,
+    main,
+    paired_difference,
+    precision_at,
+    prepare,
+    summarise,
+)
 from proofguard.inventory import build_inventory
 from tests.test_llm import FakeJudge, claim
 
 ALL = cases()
 
 
-def test_thirty_balanced_pairs_with_unique_names() -> None:
-    assert len(ALL) == 60
-    assert sum(c.vulnerable for c in ALL) == 30
-    assert len({c.name for c in ALL}) == 60
+def test_balanced_pairs_with_unique_names() -> None:
+    assert len(ALL) == 150
+    assert sum(c.vulnerable for c in ALL) == 75
+    assert sum(c.split == "v0" for c in ALL) == 90
+    assert len({c.name for c in ALL}) == 150
     assert not [c.name for c in ALL if any("TABLE" in t or "OWNER" in t for t in c.files.values())]
 
 
@@ -40,9 +50,12 @@ def test_each_gate_is_scored_from_the_same_answers() -> None:
     got = {o.condition: o.flagged for o in evaluate(case, 0, FakeJudge(invented))}
     assert got == {
         "facts-only": True,
-        "claim": True,
-        "anchor": False,
-        "anchor+confirm": False,
+        "bundled:claim": True,
+        "bundled:anchor": False,
+        "bundled:anchor+confirm": False,
+        "tools:claim": False,  # the fake has only one scripted answer
+        "tools:anchor": False,
+        "tools:anchor+confirm": False,
         "whole-file-baseline": False,
     }
 
@@ -54,6 +67,12 @@ def test_summary_counts_recall_false_alarms_and_errors() -> None:
         Outcome("c", "q", True, 0, "c", None),
     ]
     assert summarise(rows).splitlines()[1].split()[:2] == ["c", "100%"]
+    assert precision_at(1.0, 0.05, 0.05) == pytest.approx(0.5128, abs=1e-3)
+    both = rows[:2] + [
+        Outcome("a", "p", True, 0, "d", False),
+        Outcome("b", "p", False, 0, "d", False),
+    ]
+    assert "accuracy -50.0%" in paired_difference(both, "c", "d")
     assert summarise(rows).endswith("1")
     assert clustered_interval(rows[:1], lambda _: 0.5) == (0.5, 0.5)
 
