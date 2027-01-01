@@ -202,7 +202,11 @@ def summarise(outcomes: list[Outcome]) -> str:
 
 def report(outcomes: list[Outcome]) -> str:
     parts = []
-    for split, title in (("v0", "v0 patterns (gate tuned on these)"), ("new", "new patterns")):
+    for split, title in (
+        ("v0", "v0 patterns (gate tuned on these)"),
+        ("new", "new patterns"),
+        ("fresh", "fresh patterns"),
+    ):
         rows = [o for o in outcomes if o.split == split]
         if rows:
             parts.append(f"{title}: {len({o.case for o in rows})} cases\n{summarise(rows)}")

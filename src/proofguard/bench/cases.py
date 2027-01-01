@@ -1,9 +1,11 @@
-"""Benchmark cases: 25 ownership patterns, each written for three kinds of record.
+"""Benchmark cases: 33 ownership patterns, each written for three kinds of record.
 
 Each pair is one vulnerable app and one safe app that differ as little as possible.
 The first 15 patterns are v0, which the fact gate was tuned on. The other 10 were added
-later and had not been run when the gate was last changed. All have the same author as
-the detector. Placeholders: TABLE is the table, OWNER the column naming its owner.
+later. The last 8 ("fresh") were written before the gate learned to tell an enforced
+comparison from an ignored one, by someone who already had that change in mind. All have
+the same author as the detector.
+Placeholders: TABLE is the table, OWNER the column naming its owner.
 """
 
 from __future__ import annotations
@@ -341,6 +343,71 @@ NEW_PATTERNS: tuple[Pattern, ...] = (
 )
 
 
+_IS_MINE = "data.OWNER === user.id"
+_NOT_MINE = "data.OWNER !== user.id"
+_OWNS_IMPORT = 'import { isOwner } from "@/lib/owns"\n'
+_OWNS = "export function isOwner(row: any, userId: string) {\n  return row?.OWNER === userId\n}\n"
+
+
+def _checked(check: str, send: str = _SEND) -> str:
+    """Fetch the record, run some lines about its owner, then answer."""
+    return _handler(_read() + check + send)
+
+
+def _strict(check: str) -> str:
+    return f"  if ({_STRICT}) {{\n  {check}  }}\n"
+
+
+# Written before the gate was changed to require that a comparison be enforced.
+FRESH_PATTERNS: tuple[Pattern, ...] = (
+    _pattern("nested-optional", _checked(_strict(_AFTER)), _checked(_AFTER)),
+    _pattern(
+        "logged-mismatch",
+        _checked(f'  if ({_NOT_MINE}) console.warn("not the owner")\n'),
+        _checked(_AFTER),
+    ),
+    _pattern(
+        "unrelated-condition",
+        _checked(f"  if (user.email && {_NOT_MINE}) {_DENY}\n"),
+        _checked(f"  if (data && {_NOT_MINE}) {_DENY}\n"),
+    ),
+    _pattern(
+        "flag-returned",
+        _checked(f"  const allowed = {_IS_MINE}\n", "  return Response.json({ data, allowed })\n"),
+        _checked(f"  const allowed = {_IS_MINE}\n  if (!allowed) {_DENY}\n"),
+    ),
+    _pattern(
+        "ternary-label",
+        _checked(
+            f'  const label = {_IS_MINE} ? "mine" : "theirs"\n',
+            "  return Response.json({ data, label })\n",
+        ),
+        _checked("", f"  return {_IS_MINE} ? Response.json(data) : new Response(null)\n"),
+    ),
+    _pattern(
+        "predicate-helper",
+        _handler(_read() + "  isOwner(data, user.id)\n" + _SEND, imports=_OWNS_IMPORT),
+        _handler(
+            _read() + f"  if (!isOwner(data, user.id)) {_DENY}\n" + _SEND, imports=_OWNS_IMPORT
+        ),
+        **{"lib/owns.ts": _OWNS},
+    ),
+    _pattern(
+        "filtered-copy",
+        _checked("  const visible = [data].filter((row) => row.OWNER === user.id)\n"),
+        _checked(
+            "  const visible = [data].filter((row) => row.OWNER === user.id)\n",
+            "  return Response.json(visible)\n",
+        ),
+    ),
+    _pattern(
+        "missing-record-only",
+        _checked(f"  if (!data) {_DENY}\n"),
+        _checked(f"  if (!data || {_NOT_MINE}) {_DENY}\n"),
+    ),
+)
+
+
 @dataclass(frozen=True)
 class Case:
     pattern: str
@@ -357,6 +424,7 @@ class Case:
 def cases() -> list[Case]:
     built = []
     splits = [("v0", p) for p in PATTERNS] + [("new", p) for p in NEW_PATTERNS]
+    splits += [("fresh", p) for p in FRESH_PATTERNS]
     for split, pattern in splits:
         for table, owner in DOMAINS:
             for vulnerable, extra in ((True, pattern.vulnerable), (False, pattern.safe)):

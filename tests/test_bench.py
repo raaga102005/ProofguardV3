@@ -27,10 +27,10 @@ ALL = cases()
 
 
 def test_balanced_pairs_with_unique_names() -> None:
-    assert len(ALL) == 150
-    assert sum(c.vulnerable for c in ALL) == 75
+    assert len(ALL) == 198
+    assert sum(c.vulnerable for c in ALL) == 99
     assert sum(c.split == "v0" for c in ALL) == 90
-    assert len({c.name for c in ALL}) == 150
+    assert len({c.name for c in ALL}) == 198
     assert not [c.name for c in ALL if any("TABLE" in t or "OWNER" in t for t in c.files.values())]
 
 
