@@ -86,35 +86,40 @@ not covered, only API routes and server actions.
 
 ## Benchmark v1
 
-150 cases: 25 ownership patterns, each written for three record types, one vulnerable and one
-safe. The first 15 patterns (90 cases) are the ones the fact gate was tuned on; the other 10
-(60 cases) had not been run when the gate was last changed.
+198 cases: 33 ownership patterns, each written for three record types, one vulnerable and one
+safe. They came in three groups: 15 patterns (90 cases) the fact gate was first tuned on; 10
+"new" ones (60) later used to find two gate faults, so no longer unseen; and 8 "fresh" ones
+(48), written before those faults were fixed by someone who already had the fix in mind.
 
 ```
 python -m proofguard.bench.run                 # fact gate alone, free
-python -m proofguard.bench.run --model --no-tools --output benchmark/results/model-gemini.json
+python -m proofguard.bench.run --model --no-tools --output benchmark/results/model-gemini-v2.json
 python -m proofguard.bench.run --model --provider claude --yes   # all conditions, costs money
 ```
 
-Run of 29 December 2026 to 1 January 2027 with `gemini-3.5-flash-lite`, once per case
-([raw outcomes](benchmark/results/model-gemini.json)). Recall / false alarms:
+Runs of 29 December 2026 to 1 January 2027 with `gemini-3.5-flash-lite`, once per case.
+After the gate was changed, only the 54 cases it newly affected or that were new were run
+again ([raw outcomes](benchmark/results/model-gemini-v2.json);
+[before the change](benchmark/results/model-gemini.json)). Recall / false alarms:
 
-| Condition | Tuned-on (90) | New (60) | All (150) |
-|---|---|---|---|
-| Fact gate alone, no model | 100% / 7% | 80% / 20% | 92% / 12% |
-| Gate, then model | 100% / 0% | 80% / 0% | 92% / 0% |
-| Gate, model, anchor | 100% / 0% | 80% / 0% | 92% / 0% |
-| Gate, model, anchor, confirm | 100% / 0% | 80% / 0% | 92% / 0% |
-| Whole-file baseline (no gate, sees every file) | 100% / 2% | 100% / 0% | 100% / 1% |
+| Condition | Tuned-on (90) | New (60) | Fresh (48) | All (198) |
+|---|---|---|---|---|
+| Fact gate alone, no model | 100% / 7% | 100% / 20% | 62% / 0% | 91% / 9% |
+| Gate, then model | 100% / 0% | 100% / 0% | 50% / 0% | 88% / 0% |
+| Gate, model, anchor, confirm | 100% / 0% | 100% / 0% | 50% / 0% | 88% / 0% |
+| Whole-file baseline (no gate, sees every file) | 100% / 2% | 100% / 0% | 96% / 0% | 99% / 1% |
 
 What this shows:
 
-- The model removed every false alarm of the gate.
-- **The whole-file baseline did better than the pipeline on recall.** The gate never sends the
-  two patterns it misses, so no model or verification step can recover them.
-- The anchor and confirm steps changed no answer: the model made no wrong claim to filter out.
-- The baseline was given the whole of each tiny app. That does not carry over to a real
-  repository, and this run does not show how either approach does there.
+- **The whole-file baseline has clearly higher recall than the pipeline.** Patching the gate
+  fixed the two faults it was aimed at (on "new", 80% to 100%) but not the next ones: on
+  fresh patterns the pipeline finds half of the flaws.
+- The gate still skips three fresh patterns: a check inside an unrelated `if`, a yes/no helper
+  whose answer is ignored, and a comparison that only picks a label.
+- The fourth miss, `if (user.email && row.owner !== user.id)`, is sent to the model, which
+  accepts it. That label is debatable: the check is skipped only for accounts with no email.
+- The model removed every false alarm. The anchor and confirm steps changed no answer.
+- The baseline saw the whole of each tiny app. That does not carry over to a real repository.
 
 The tool-reading conditions and the Claude models have **not been run**.
 
@@ -124,8 +129,9 @@ so even the new patterns are not independent evidence, and none of this measures
 applications. Not done from the plan: apps from three different generators, a second labeller,
 third-party baselines (Gitleaks, Semgrep), a real-world false-positive set.
 
-**Known gate misses:** a check that only runs for some requests, and a comparison whose result
-is ignored, both make the gate skip the route. **Known false alarms:** administrator checks,
+**Known gate misses:** a check nested inside an unrelated `if`, a yes/no helper whose result is
+ignored, and a comparison used only as a ternary condition all make the gate skip the route.
+**Known false alarms:** administrator checks,
 verified webhooks and auth wrappers are sent to the model although the facts alone cannot
 clear them.
 
