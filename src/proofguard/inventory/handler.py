@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from tree_sitter import Node
 
 from proofguard.inventory.clients import classify, merge
+from proofguard.inventory.enforce import enforced
 from proofguard.inventory.symbols import Symbols
 from proofguard.inventory.ts import (
     FUNCTION_TYPES,
@@ -188,7 +189,7 @@ def _scan(
             elif root_identifier(node) in {"body", "query"} or text(owner) == "req.query":
                 facts.uses_request_id |= bool(_ID_NAME.search(prop))
         elif kind == "binary_expression":
-            if _comparison(node, is_trusted, facts):
+            if _comparison(node, function, is_trusted, facts):
                 guards.append(node)
         elif kind == "pair":
             key = text(node.child_by_field_name("key")).strip("'\"")
@@ -267,7 +268,7 @@ def _in_filter(node: Node) -> bool:
     return False
 
 
-def _comparison(node: Node, is_trusted: object, facts: Facts) -> bool:
+def _comparison(node: Node, function: Node, is_trusted: object, facts: Facts) -> bool:
     """Record role and owner comparisons. True if this one compares the owner."""
     assert callable(is_trusted)  # noqa: S101
     operator = text(node.child_by_field_name("operator"))
@@ -283,7 +284,8 @@ def _comparison(node: Node, is_trusted: object, facts: Facts) -> bool:
         if side.type == "member_expression":
             prop = text(side.child_by_field_name("property"))
             if _OWNER.match(prop) and not is_trusted(side) and is_trusted(other):
-                facts.compares_owner = compared = True
+                if enforced(node, function, root_identifier(side)):
+                    facts.compares_owner = compared = True
     return compared
 
 
