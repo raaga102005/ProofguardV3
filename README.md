@@ -14,7 +14,7 @@ Design: [docs/SPEC-revised.md](docs/SPEC-revised.md)
 Build steps 1-8 of 9 (the deterministic tool is usable): scaffold, stage contracts, check registry, redaction, CI, hardened
 ingest (public GitHub repos only) and inventory (import graph, route table, env references,
 replayed SQL migrations), all eight deterministic checks, and a report with a verdict. The
-model-backed ownership check (AUTHZ-001) is optional and not yet measured on real code.
+model-backed ownership check (AUTHZ-001) is optional, measured on generated cases only.
 PROMPT-001 is listed in the registry but not built.
 
 | Check | What it finds |
@@ -96,14 +96,27 @@ python -m proofguard.bench.run --model --no-tools --output benchmark/results/mod
 python -m proofguard.bench.run --model --provider claude --yes   # all conditions, costs money
 ```
 
-| Fact gate alone, no model | Recall (95%) | False alarms (95%) | Precision if 5% of routes are flawed |
-|---|---|---|---|
-| Tuned-on patterns | 100% | 7% (0-20%) | 44% |
-| New patterns | 80% (50-100%) | 20% (0-50%) | 17% |
-| All | 92% (80-100%) | 12% (0-24%) | 29% |
+Run of 29 December 2026 to 1 January 2027 with `gemini-3.5-flash-lite`, once per case
+([raw outcomes](benchmark/results/model-gemini.json)). Recall / false alarms:
 
-The model conditions (bundled or tool-reading context, with and without gates, and a
-whole-file baseline) have **not been run**.
+| Condition | Tuned-on (90) | New (60) | All (150) |
+|---|---|---|---|
+| Fact gate alone, no model | 100% / 7% | 80% / 20% | 92% / 12% |
+| Gate, then model | 100% / 0% | 80% / 0% | 92% / 0% |
+| Gate, model, anchor | 100% / 0% | 80% / 0% | 92% / 0% |
+| Gate, model, anchor, confirm | 100% / 0% | 80% / 0% | 92% / 0% |
+| Whole-file baseline (no gate, sees every file) | 100% / 2% | 100% / 0% | 100% / 1% |
+
+What this shows:
+
+- The model removed every false alarm of the gate.
+- **The whole-file baseline did better than the pipeline on recall.** The gate never sends the
+  two patterns it misses, so no model or verification step can recover them.
+- The anchor and confirm steps changed no answer: the model made no wrong claim to filter out.
+- The baseline was given the whole of each tiny app. That does not carry over to a real
+  repository, and this run does not show how either approach does there.
+
+The tool-reading conditions and the Claude models have **not been run**.
 
 Intervals are bootstrapped over patterns, so they are wide: three record types do not make a
 pattern three independent observations. Cases and detector have the same author (an AI model),
